@@ -1755,23 +1755,38 @@ namespace TudasterAdmin
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal };
                 buttons.Children.Add(openBtn);
 
-                // Feltöltés gomb: csak akkor jelenik meg, ha minden feladathoz van megoldókulcs
-                if (full != null && total > 0 && without.Count == 0 && full.UploadedUtc == null)
+                bool uploaded = full?.UploadedUtc != null;
+                Button? uploadBtn = null;
+
+                if (full != null && total > 0 && (uploaded || without.Count == 0))
                 {
-                    var uploadBtn = UiKit.Button("FELTÖLTÉS", BtnKind.Primary, 120, 38);
+                    uploadBtn = UiKit.Button("FELTÖLTÉS", BtnKind.Primary, 120, 38);
                     uploadBtn.Margin = new Thickness(0, 0, 8, 0);
 
                     uploadBtn.Click += (s, e) =>
                     {
+                        // feltöltés közben ne lehessen újra kattintani, szerkeszteni vagy törölni
+                        openBtn.IsEnabled = deleteBtn.IsEnabled = uploadBtn.IsEnabled = false;
                         try
                         {
-                            string path = DraftStore.DraftFilePath(d.Id);
-                            DraftExam exam = JsonToPostgresql.Process(path);
-
-                            
+                            JsonToPostgresql.Process(DraftStore.DraftFilePath(d.Id), success =>
+                            {
+                                if (success)
+                                {
+                                    // frissen töltjük be: a feltöltött példányban már átírt SourceKey-ek vannak
+                                    var draft = DraftStore.Load(d.Id);
+                                    if (draft != null)
+                                    {
+                                        draft.UploadedUtc = DateTime.UtcNow;
+                                        DraftStore.Save(draft);
+                                    }
+                                }
+                                RefreshDraftList(target);
+                            });
                         }
                         catch (Exception ex)
                         {
+                            openBtn.IsEnabled = deleteBtn.IsEnabled = uploadBtn.IsEnabled = true;
                             MessageBox.Show(ex.Message, "Hiba a feltöltés előkészítésekor",
                                 MessageBoxButton.OK, MessageBoxImage.Error);
                         }
@@ -1781,6 +1796,18 @@ namespace TudasterAdmin
                 }
 
                 buttons.Children.Add(deleteBtn);
+
+                if (uploaded)
+                {
+                    foreach (var b in new Button?[] { openBtn, uploadBtn, deleteBtn })
+                    {
+                        if (b == null) continue;
+                        b.IsEnabled = false;
+                        b.Background = Brushes.LightGray;
+                        b.Foreground = Brushes.DimGray;
+                        b.Opacity = 0.6;
+                    }
+                }
                 Grid.SetColumn(buttons, 1);
                 row.Children.Add(buttons);
 
