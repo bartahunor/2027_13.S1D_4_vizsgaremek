@@ -10,6 +10,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Linq;
+
 
 namespace TudasterAdmin.Processing
 {
@@ -21,6 +23,11 @@ namespace TudasterAdmin.Processing
         public string? Kep { get; set; }
     }
 
+    internal sealed class EvUploadResponse
+    {
+        public int Id { get; set; }
+    }
+
     /// <summary>Egy forrás feltöltésének eredménye.</summary>
     /// <param name="Key">A forrás kulcsa a JSON-ban (pl. "f1").</param>
     /// <param name="Id">A forrasok tábla új sorának azonosítója, siker esetén.</param>
@@ -29,6 +36,8 @@ namespace TudasterAdmin.Processing
     {
         public bool Success => Error == null;
     }
+
+
 
     internal class JsonToPostgresql
     {
@@ -68,7 +77,7 @@ namespace TudasterAdmin.Processing
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         };
 
-        public static DraftExam Process(string jsonFilePath)
+        public static DraftExam Process(string jsonFilePath, Action<bool>? onFinished = null)
         {
             if (string.IsNullOrWhiteSpace(jsonFilePath))
                 throw new ArgumentException("A fájl elérési útja nem lehet üres.", nameof(jsonFilePath));
@@ -91,14 +100,10 @@ namespace TudasterAdmin.Processing
             if (exam == null)
                 throw new InvalidDataException("A JSON fájl üres, nem olvasható ki belőle piszkozat.");
 
-            MessageBox.Show(
-                $"Sikeresen beolvasva a feladatsor:\n\n{exam.Title}\n{exam.Tasks.Count} feladat, {exam.Sources.Count} forrás.",
-                "Beolvasás kész",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+
 
             // A beolvasás után azonnal indul a feltöltés a háttérben; a hívó kódnak nem kell tennie semmit
-            StartUpload(exam, Path.GetDirectoryName(Path.GetFullPath(jsonFilePath))!);
+            StartUpload(exam, Path.GetDirectoryName(Path.GetFullPath(jsonFilePath))!, onFinished);
 
             return exam;
         }
@@ -112,29 +117,161 @@ namespace TudasterAdmin.Processing
             SessionStore.AccessToken ?? "";
 
         /// <summary>
+        /// A feladatok SourceKey értékét (pl. "f3") lecseréli a forrás adatbázis-azonosítójára.
+        /// Ahol nem történik csere, ott a SourceKey null lesz.
+        /// </summary>
+        public static int ApplySourceIds(DraftExam exam, List<SourceUploadResult> results)
+        {
+            var map = results
+                .Where(r => r.Success)
+                .ToDictionary(r => r.Key, r => r.Id!);
+
+            int replaced = 0;
+            foreach (var task in exam.Tasks)
+            {
+                if (!string.IsNullOrWhiteSpace(task.SourceKey) &&
+                    map.TryGetValue(task.SourceKey, out var id))
+                {
+                    Log($"Feladat {task.Number}{task.PartLabel}: {task.SourceKey} -> {id}");
+                    task.SourceKey = id;
+                    replaced++;
+                }
+                else
+                {
+                    if (!string.IsNullOrWhiteSpace(task.SourceKey))
+                        Log($"Feladat {task.Number}{task.PartLabel}: nincs azonosító a(z) \"{task.SourceKey}\" kulcshoz, null lesz");
+                    task.SourceKey = null;
+                }
+            }
+            return replaced;
+        }
+
+        private static string GetEvUploadUrl() =>
+            $"{ApiConfig.BackendApiUrl}/adminroutes/evupload";
+
+        /// <summary>"Középszint" -> "kozep", "Emelt szint" -> "emelt".</summary>
+        public static string LevelToDb(string level)
+        {
+            if (string.IsNullOrWhiteSpace(level))
+                throw new ArgumentException("A feladatsor szintje üres.", nameof(level));
+
+            // ékezetek nélküli, kisbetűs alak (ugyanaz a trükk, mint a FolderName-nél)
+            string decomposed = level.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(decomposed.Length);
+            foreach (char c in decomposed)
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    sb.Append(c);
+            string s = sb.ToString();
+
+            if (s.StartsWith("kozep")) return "kozep";
+            if (s.StartsWith("emelt")) return "emelt";
+
+            throw new ArgumentException($"Ismeretlen szint: \"{level}\".", nameof(level));
+        }
+
+        /// <summary>Felviszi az évet és a szintet, a kapott id-t az exam.EvId-ba menti.</summary>
+        public static async Task UploadEvAsync(DraftExam exam, string endpointUrl, string accessToken)
+        {
+            if (exam.Year is not int year)
+                throw new InvalidDataException("A feladatsor éve hiányzik, nem tölthető fel.");
+
+            string szint = LevelToDb(exam.Level);
+            Log($"Év feltöltése: {exam.Year}, szint: \"{exam.Level}\" -> \"{szint}\"");
+
+            var json = JsonSerializer.Serialize(new { ev = exam.Year, szint });
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+            Log($"POST {endpointUrl} {json}");
+            using var response = await Http.SendAsync(request);
+            string body = await response.Content.ReadAsStringAsync();
+            Log($"Válasz: HTTP {(int)response.StatusCode}, törzs: {body}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string detail = ReadServerError(body) ?? (body.Length > 300 ? body[..300] + "…" : body);
+                throw new HttpRequestException(
+                    $"Az év feltöltése sikertelen (HTTP {(int)response.StatusCode}): {detail}");
+            }
+
+            EvUploadResponse? parsed;
+            try { parsed = JsonSerializer.Deserialize<EvUploadResponse>(body, Opts); }
+            catch (JsonException ex)
+            {
+                throw new InvalidDataException($"Az év feltöltésének válasza nem értelmezhető: {ex.Message}", ex);
+            }
+
+            if (parsed == null || parsed.Id <= 0)
+                throw new InvalidDataException("Az év feltöltésének válasza nem tartalmaz azonosítót.");
+
+            exam.EvId = parsed.Id;
+            Log($"Év azonosító: {exam.EvId}");
+        }
+
+        private static string GetTasksUploadUrl() =>
+            $"{ApiConfig.BackendApiUrl}/adminroutes/tasks-upload";
+
+        /// <summary>Elküldi a feladatokat, az eredményt a naplóba írja.</summary>
+        private static async Task UploadTasksAsync(string json, string url, string accessToken)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+            Log($"POST {url}");
+            using var response = await Http.SendAsync(request);
+            string body = await response.Content.ReadAsStringAsync();
+            Log($"Feladatok válasza: HTTP {(int)response.StatusCode}, törzs: {body}");
+
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException(
+                    $"A feladatok feltöltése sikertelen (HTTP {(int)response.StatusCode}): {ReadServerError(body) ?? body}");
+
+            Log("A feladatok feltöltése sikeres.");
+        }
+
+
+
+        /// <summary>
         /// Háttérszálon elindítja a feltöltést, a végén összesítő ablakot mutat.
         /// A felületet nem blokkolja, és minden hibát megjelenít.
         /// </summary>
-        private static void StartUpload(DraftExam exam, string jsonDirectory)
+        private static void StartUpload(DraftExam exam, string jsonDirectory, Action<bool>? onFinished)
         {
             _ = Task.Run(async () =>
             {
+                string? error = null;
                 try
                 {
                     var results = await UploadAllAsync(
                         exam, exam.Subject, jsonDirectory, GetSourceUploadUrl(), GetAccessToken());
 
-                    ShowOnUi(() => ShowUploadSummary(exam, results));
+                    var failed = results.FirstOrDefault(r => !r.Success);
+                    if (failed != null)
+                        error = $"A(z) {failed.Key} forrás feltöltése sikertelen: {failed.Error}";
                 }
                 catch (Exception ex)
                 {
                     Log($"HIBA a feltöltés közben: {ex}");
-                    ShowOnUi(() => MessageBox.Show(
-                        ex.Message + (LogPath != null ? $"\n\nRészletes napló: {LogPath}" : ""),
-                        "Hiba a feltöltés közben",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error));
+                    error = ex.Message;
                 }
+
+                ShowOnUi(() =>
+                {
+                    onFinished?.Invoke(error == null);
+                    MessageBox.Show(
+                        error == null
+                            ? $"A feladatok sikeresen feltöltve.\n\n{exam.Title}\n{exam.Tasks.Count} feladat"
+                            : $"{error}\n\nNapló: {LogPath}",
+                        error == null ? "Feltöltés kész" : "Feltöltési hiba",
+                        MessageBoxButton.OK,
+                        error == null ? MessageBoxImage.Information : MessageBoxImage.Error);
+                });
             });
         }
 
@@ -215,6 +352,9 @@ namespace TudasterAdmin.Processing
                 throw new ArgumentException("Hiányzik a bejelentkezési token.", nameof(accessToken));
             }
 
+            // év + szint: előbb ez, mert a feladatok ev_id-ja erre épül
+            await UploadEvAsync(exam, GetEvUploadUrl(), accessToken);
+
             Func<MultipartFormDataContent, Task<SourceUploadResponse>> send =
                 form => PostFormAsync(endpointUrl, accessToken, form);
 
@@ -242,6 +382,24 @@ namespace TudasterAdmin.Processing
                 progress?.Report((results.Count, total));
 
                 if (!result.Success) break;
+            }
+
+            
+
+            if (results.Count == total && results.All(r => r.Success))
+            {
+                int replaced = ApplySourceIds(exam, results);
+                Log($"{replaced} feladatnál lett kicserélve a SourceKey.");
+
+                var payload = new { EvId = exam.EvId, Tasks = exam.Tasks };
+                string payloadJson = JsonSerializer.Serialize(payload, Opts);
+                Log($"Feladatok JSON: {payloadJson}");
+
+                await UploadTasksAsync(payloadJson, GetTasksUploadUrl(), accessToken);
+            }
+            else
+            {
+                Log("A feladatok SQL-je kimaradt, mert nem minden forrás töltődött fel.");
             }
 
             Log($"=== Vége: {results.Count}/{total} forrás feldolgozva");
