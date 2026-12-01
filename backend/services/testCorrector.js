@@ -4,6 +4,7 @@
 
 import sql from '../db.js'; 
 import { javit, JavitoHiba } from './correctors/index.js';
+import { javitSzabFogVal } from './correctors/szabfogvalCorrector.js';
 
 export class TestServiceError extends Error {
   constructor(message, { code = 'TEST_SERVICE_ERROR', status = 500, cause } = {}) {
@@ -255,6 +256,7 @@ async function betoltMegoldasokat(db, testId) {
       select
         f.id as feladat_id,
         ft.nev as tipus,
+        f.kerdes,
         f.pont,
         f.helyes_valaszok
       from teszt_feladatok tf
@@ -279,6 +281,7 @@ async function betoltMegoldasokat(db, testId) {
         feladatId: f.feladat_id,
         tipus: f.tipus,
         pont: f.pont,
+        kerdes: f.kerdes,
         helyesValaszok: f.helyes_valaszok,
         cellak: [],
       });
@@ -347,33 +350,55 @@ export async function feldolgozBeadast(parositottBeadas) {
       // 2. Minden feladat megoldásának és pontjának lekérése a tesztből (teszt_feladatok)
       const megoldasok = await betoltMegoldasokat(tx, testId);
 
-      // 3. Feladatonkénti javítás. A kiadott feladatokon megyünk végig (nem a beküldötteken),
+            // 3. Feladatonkénti javítás. A kiadott feladatokon megyünk végig (nem a beküldötteken),
       //    így a be nem küldött feladat is kap eredményt (0 pont).
       const beadottValaszok = new Map(parositottBeadas.valaszok.map((v) => [v.feladat_id, v]));
       const javitottak = [];
 
+      // 3/a. A kliens által küldött típus egyezzen az adatbázisban lévővel.
+      //      Még bármilyen javítás előtt, hogy hibás beadás ne jusson el az AI-hoz.
       for (const megoldas of megoldasok.values()) {
         const beadott = beadottValaszok.get(megoldas.feladatId);
 
-        // A kliens által küldött típus egyezzen az adatbázisban lévővel
         if (beadott && beadott.tipus !== megoldas.tipus) {
           throw new TestServiceError(
             `A(z) ${megoldas.feladatId} feladat típusa nem egyezik (várt: ${megoldas.tipus}, kapott: ${beadott.tipus})`,
             { code: 'TIPUS_MISMATCH', status: 400 },
           );
         }
+      }
 
-        // !!!! MÉG CSAK A rovid_valasz TÍPUS VAN !!!! //
-        try {
-          const eredmeny = javit(megoldas, beadott?.valasz);
+      // 3/b. A szabadon fogalmazott feladatok összegyűjtése a csoportos javításhoz
+      const szabadFeladatok = [...megoldasok.values()]
+        .filter((m) => m.tipus === 'szabadon_fogalmazott_valasz')
+        .map((m) => ({ ...m, valasz: beadottValaszok.get(m.feladatId)?.valasz ?? null }));
+
+      try {
+        // 3/c. Egyetlen csoportos hívás, csak ha van ilyen feladat
+        const szabadEredmenyek = szabadFeladatok.length > 0
+          ? await javitSzabFogVal(szabadFeladatok)
+          : new Map();
+
+        // 3/d. Eredmények összeállítása
+        for (const megoldas of megoldasok.values()) {
+          const beadott = beadottValaszok.get(megoldas.feladatId);
+
+          const eredmeny = megoldas.tipus === 'szabadon_fogalmazott_valasz'
+            ? szabadEredmenyek.get(megoldas.feladatId)
+            : javit(megoldas, beadott?.valasz);
+
+          if (!eredmeny) {
+            throw new Error(`Nincs javítási eredmény a(z) ${megoldas.feladatId} feladathoz`);
+          }
+
           javitottak.push({ feladatId: megoldas.feladatId, tipus: megoldas.tipus, pont: megoldas.pont, ...eredmeny });
-        } catch (err) {
-          throw new TestServiceError('Nem sikerült kijavítani a tesztet', {
-            code: err instanceof JavitoHiba ? err.code : 'CORRECTION_FAILED',
-            status: 500,
-            cause: err,
-          });
         }
+      } catch (err) {
+        throw new TestServiceError('Nem sikerült kijavítani a tesztet', {
+          code: err instanceof JavitoHiba ? err.code : 'CORRECTION_FAILED',
+          status: 500,
+          cause: err,
+        });
       }
 
       // 4. Feladatonkénti válasz és pont mentése, majd kitöltési idő + státusz "befejezett"

@@ -56,6 +56,10 @@ export const taskTypes = {
         Source: DefaultSource,
         Answer: OrderedAnswer,
         serialize: serializeOrdered,
+    },
+    szabadon_fogalmazott_valasz:{
+        Source: DefaultSource,
+        Answer: DefaultAnswer,
     }
     
 };
