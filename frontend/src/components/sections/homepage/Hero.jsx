@@ -88,8 +88,8 @@ function Hero() {
                     {/* ======================================== */}
                     {/* JOBB OLDAL - HERO SZÖVEG */}
                     {/* ======================================== */}
-
-                    <div className="order-1 flex max-w-xl flex-col items-start text-left lg:order-2 lg:w-[38%] lg:max-w-none">
+                
+                    <div className="order-1 flex max-w-xl flex-col items-start text-left lg:order-2 lg:w-[38%] lg:max-w-none animate-fade-in">
 
                         {/* ======================================== */}
                         {/* FŐCÍM */}

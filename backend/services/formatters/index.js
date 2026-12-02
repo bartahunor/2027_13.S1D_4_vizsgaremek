@@ -6,6 +6,7 @@ import formatterTwo from './formatterTwo.js'
 // Új típusnál: importáld a formázót, és vedd fel ide egy sorban.
 const REGISTRY = {
     'rovid_valasz': fallback,
+    'szabadon_fogalmazott_valasz': fallback,
     'tobb_valasz': formatterOne,
     'tobb_opcio': formatterOne,
     'sorba_rendezos': formatterTwo,

@@ -72,7 +72,7 @@ function WorkFlow() {
           {/* =======================================
               BAL OLDAL
           ======================================== */}
-
+  
           <div className="lg:col-span-6 flex flex-col justify-center space-y-7 pr-0 lg:pr-6 z-10">
 
             {/* Cím */}

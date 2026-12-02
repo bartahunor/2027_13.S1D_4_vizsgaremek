@@ -4,6 +4,7 @@ import MultipleChoiceSolution from './solutions/MultipleChoiceSolution';
 import OrderedSolution from './solutions/OrderedSolution';
 import TableSolution from './solutions/TableSolution';
 import DefaultExplanation from './explenations/DefaultExplanation';
+import FreelyWordedSolution from './solutions/FreelyWordedSolution';
 
 // Feladattípusonként: melyik komponens mutassa a megoldást (Solution)
 // és a magyarázatot (Explanation). `null` = nem jelenik meg semmi.
@@ -26,6 +27,10 @@ export const taskTypes = {
     },
     tablazatos_feladat: {
         Solution: TableSolution,
+        Explanation: DefaultExplanation,
+    },
+    szabadon_fogalmazott_valasz: {
+        Solution: FreelyWordedSolution,
         Explanation: DefaultExplanation,
     }
 };

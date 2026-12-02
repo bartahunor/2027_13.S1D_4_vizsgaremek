@@ -14,6 +14,7 @@ import PracticePage from './components/pages/Practice'
 import ProfilePage from './components/pages/Profile'
 import ForgotPasswordPage from './components/pages/PasswordRecoveryPage'
 import ResetPasswordPage from './components/pages/NewPasswordPage'
+import NotFoundPage from './components/pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
         <Footer />
