@@ -34,6 +34,21 @@ export const isEditableCell = (cell) =>
 // nem nyomjuk össze, inkább vízszintesen görgethető.
 const MIN_COL_WIDTH = 140;
 
+function BoldMarkupText({ text }) {
+    // A capture group miatt a split páratlan indexű elemei a ** közötti részek.
+    const parts = text.split(/\*\*(.+?)\*\*/g);
+
+    return (
+        <>
+            {parts.map((part, i) =>
+                i % 2 === 1
+                    ? <strong key={i} className="font-semibold">{part}</strong>
+                    : part
+            )}
+        </>
+    );
+}
+
 function TableSource({ task, value, onChange }) {
 
     // Teljes képernyős állapot figyelése (a Practice az #source-material elemet nagyítja).
@@ -173,7 +188,7 @@ function TableSource({ task, value, onChange }) {
                         ${isFullscreen ? "p-6 text-base" : "p-4 text-sm"}
                     `}
                 >
-                    {task.forras_szoveg}
+                    <BoldMarkupText text={task.forras_szoveg} />
               </div>
             )}
             {/* TÁBLÁZAT */}
