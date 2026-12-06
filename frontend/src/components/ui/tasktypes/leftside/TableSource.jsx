@@ -34,6 +34,21 @@ export const isEditableCell = (cell) =>
 // nem nyomjuk össze, inkább vízszintesen görgethető.
 const MIN_COL_WIDTH = 140;
 
+function BoldMarkupText({ text }) {
+    // A capture group miatt a split páratlan indexű elemei a ** közötti részek.
+    const parts = text.split(/\*\*(.+?)\*\*/g);
+
+    return (
+        <>
+            {parts.map((part, i) =>
+                i % 2 === 1
+                    ? <strong key={i} className="font-semibold">{part}</strong>
+                    : part
+            )}
+        </>
+    );
+}
+
 function TableSource({ task, value, onChange }) {
 
     // Teljes képernyős állapot figyelése (a Practice az #source-material elemet nagyítja).
@@ -76,30 +91,33 @@ function TableSource({ task, value, onChange }) {
 
     const hasTable = columns.length > 0 && rowNumbers.length > 0;
     const hasImage = Boolean(task.forras_kep_url);
+    const hasText = !hasImage && Boolean(task.forras_szoveg);
 
     return (
-        <>
-            {/* FORRÁSANYAG – egyetlen görgethető konténer */}
-            <div
-                id="source-material"
-                className={`
+      <>
+        {/* FORRÁSANYAG – egyetlen görgethető konténer */}
+        <div
+          id="source-material"
+          className={`
                     relative
                     flex-1
                     min-h-[300px]
                     overflow-auto
                     bg-white
-                    ${isFullscreen
-                        ? 'max-h-none'
-                        : 'max-h-[70vh] md:max-h-none rounded-xl border border-primary/10'}
+                    ${
+                      isFullscreen
+                        ? "max-h-none"
+                        : "max-h-[70vh] md:max-h-none rounded-xl border border-primary/10"
+                    }
                 `}
-            >
-                {/* Kilépés teljes képernyőből (érintőképernyőn is használható) */}
-                {isFullscreen && (
-                    <button
-                        type="button"
-                        onClick={handleExitFullscreen}
-                        aria-label="Kilépés a teljes képernyőből"
-                        className="
+        >
+          {/* Kilépés teljes képernyőből (érintőképernyőn is használható) */}
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={handleExitFullscreen}
+              aria-label="Kilépés a teljes képernyőből"
+              className="
                             fixed top-4 right-4 z-30
                             p-2
                             bg-white
@@ -111,27 +129,27 @@ function TableSource({ task, value, onChange }) {
                             hover:text-white
                             transition-all
                         "
-                    >
-                        <span className="material-symbols-outlined text-base">
-                            close
-                        </span>
-                    </button>
-                )}
+            >
+              <span className="material-symbols-outlined text-base">close</span>
+            </button>
+          )}
 
-                {/* Belső elrendezés: oszlopos, egységes térközzel; teljes képernyőn középre igazítva */}
-                <div
-                    className={`
+          {/* Belső elrendezés: oszlopos, egységes térközzel; teljes képernyőn középre igazítva */}
+          <div
+            className={`
                         flex flex-col
                         w-full
-                        ${isFullscreen
-                            ? 'max-w-6xl mx-auto gap-6 p-6 sm:p-10 text-base'
-                            : 'gap-4 p-3 sm:p-4 text-sm'}
+                        ${
+                          isFullscreen
+                            ? "max-w-6xl mx-auto gap-6 p-6 sm:p-10 text-base"
+                            : "gap-4 p-3 sm:p-4 text-sm"
+                        }
                     `}
-                >
-                    {/* KÉP – nem zsugorodhat, a magassága korlátos, így mindig látszik */}
-                    {hasImage && (
-                        <div
-                            className="
+          >
+            {/* KÉP – nem zsugorodhat, a magassága korlátos, így mindig látszik */}
+            {hasImage && (
+              <div
+                className="
                                 shrink-0
                                 rounded-xl
                                 border border-slate-200
@@ -140,35 +158,51 @@ function TableSource({ task, value, onChange }) {
                                 flex
                                 justify-center
                             "
-                        >
-                            <img
-                                src={task.forras_kep_url}
-                                alt="Forrásanyag"
-                                className={`
+              >
+                <img
+                  src={task.forras_kep_url}
+                  alt="Forrásanyag"
+                  className={`
                                     block
                                     max-w-full
                                     h-auto
                                     w-auto
                                     object-contain
                                     rounded-lg
-                                    ${isFullscreen ? 'max-h-[55vh]' : 'max-h-[40vh]'}
+                                    ${isFullscreen ? "max-h-[55vh]" : "max-h-[40vh]"}
                                 `}
-                            />
-                        </div>
-                    )}
+                />
+              </div>
+            )}
 
-                    {/* TÁBLÁZAT */}
-                    {hasTable ? (
-                        <table
-                            className="w-full table-fixed border-separate border-spacing-0"
-                            style={{ minWidth: columns.length * MIN_COL_WIDTH }}
-                        >
-                            <thead>
-                                <tr>
-                                    {columns.map((col) => (
-                                        <th
-                                            key={col.oszlop_sorszam}
-                                            className="
+            {hasText && (
+                <div
+                    className={`
+                        shrink-0
+                        rounded-xl
+                        border border-slate-200
+                        bg-slate-50
+                        leading-relaxed
+                        text-slate-700
+                        whitespace-pre-line
+                        ${isFullscreen ? "p-6 text-base" : "p-4 text-sm"}
+                    `}
+                >
+                    <BoldMarkupText text={task.forras_szoveg} />
+              </div>
+            )}
+            {/* TÁBLÁZAT */}
+            {hasTable ? (
+              <table
+                className="w-full table-fixed border-separate border-spacing-0"
+                style={{ minWidth: columns.length * MIN_COL_WIDTH }}
+              >
+                <thead>
+                  <tr>
+                    {columns.map((col) => (
+                      <th
+                        key={col.oszlop_sorszam}
+                        className="
                                                 sticky top-0 z-10
                                                 bg-primary/10
                                                 backdrop-blur
@@ -185,60 +219,57 @@ function TableSource({ task, value, onChange }) {
                                                 text-left
                                                 break-words
                                             "
-                                        >
-                                            {col.oszlop_nev}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
+                      >
+                        {col.oszlop_nev}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
 
-                            <tbody>
-                                {rowNumbers.map((sor, rowIdx) => (
-                                    <tr
-                                        key={sor}
-                                        className="odd:bg-white even:bg-slate-50/70"
-                                    >
-                                        {columns.map((col, colIdx) => {
-                                            const oszlop = col.oszlop_sorszam;
-                                            const key = cellKey(sor, oszlop);
-                                            const cell = cellMap.get(key);
-                                            const editable = cell && isEditableCell(cell);
-                                            const isLastRow = rowIdx === rowNumbers.length - 1;
-                                            const isFirstCol = colIdx === 0;
-                                            const isLastCol = colIdx === columns.length - 1;
+                <tbody>
+                  {rowNumbers.map((sor, rowIdx) => (
+                    <tr key={sor} className="odd:bg-white even:bg-slate-50/70">
+                      {columns.map((col, colIdx) => {
+                        const oszlop = col.oszlop_sorszam;
+                        const key = cellKey(sor, oszlop);
+                        const cell = cellMap.get(key);
+                        const editable = cell && isEditableCell(cell);
+                        const isLastRow = rowIdx === rowNumbers.length - 1;
+                        const isFirstCol = colIdx === 0;
+                        const isLastCol = colIdx === columns.length - 1;
 
-                                            return (
-                                                <td
-                                                    key={key}
-                                                    className={`
+                        return (
+                          <td
+                            key={key}
+                            className={`
                                                         border-b border-r border-slate-200
-                                                        ${isFirstCol ? 'border-l' : ''}
-                                                        ${isLastRow && isFirstCol ? 'rounded-bl-lg' : ''}
-                                                        ${isLastRow && isLastCol ? 'rounded-br-lg' : ''}
-                                                        ${editable ? 'bg-primary/5' : ''}
+                                                        ${isFirstCol ? "border-l" : ""}
+                                                        ${isLastRow && isFirstCol ? "rounded-bl-lg" : ""}
+                                                        ${isLastRow && isLastCol ? "rounded-br-lg" : ""}
+                                                        ${editable ? "bg-primary/5" : ""}
                                                         px-3 py-2
                                                         align-middle
                                                         text-slate-900
                                                         break-words
                                                     `}
-                                                >
-                                                    {cell?.lathato && cell.ertek}
+                          >
+                            {cell?.lathato && cell.ertek}
 
-                                                    {editable && (
-                                                        <input
-                                                            type="text"
-                                                            value={answers[key] ?? ''}
-                                                            onChange={(e) =>
-                                                                handleCellChange(key, e.target.value)
-                                                            }
-                                                            aria-label={`${col.oszlop_nev}, ${sor}. sor`}
-                                                            className={`
+                            {editable && (
+                              <input
+                                type="text"
+                                value={answers[key] ?? ""}
+                                onChange={(e) =>
+                                  handleCellChange(key, e.target.value)
+                                }
+                                aria-label={`${col.oszlop_nev}, ${sor}. sor`}
+                                className={`
                                                                 w-full
                                                                 rounded-lg
                                                                 border border-primary/20
                                                                 bg-white
                                                                 px-2.5
-                                                                ${isFullscreen ? 'py-2 text-base' : 'py-1.5 text-sm'}
+                                                                ${isFullscreen ? "py-2 text-base" : "py-1.5 text-sm"}
                                                                 text-slate-900
                                                                 shadow-sm
                                                                 outline-none
@@ -247,23 +278,23 @@ function TableSource({ task, value, onChange }) {
                                                                 focus:ring-4
                                                                 focus:ring-primary/10
                                                             `}
-                                                        />
-                                                    )}
-                                                </td>
-                                            );
-                                        })}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    ) : (
-                        <div className="w-full min-h-[120px] flex items-center justify-center p-4 text-sm text-slate-400">
-                            Nincs táblázat
-                        </div>
-                    )}
-                </div>
-            </div>
-        </>
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="w-full min-h-[120px] flex items-center justify-center p-4 text-sm text-slate-400">
+                Nincs táblázat
+              </div>
+            )}
+          </div>
+        </div>
+      </>
     );
 }
 
