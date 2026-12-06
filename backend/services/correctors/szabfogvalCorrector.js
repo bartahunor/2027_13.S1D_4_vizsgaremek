@@ -1,7 +1,6 @@
-import { geminiBeallitasok } from '../../config/gemini.js'
-import { GoogleGenAI, Type } from '@google/genai'
+import { generalJson } from '../openaiService.js'
 
-const prompt = `Te egy magyar nyelvű írásbeli feladatokat javító tanár vagy. Feladatok tömbjét kapod JSON-ban. Minden feladat tartalmaz egy azonosítót (feladatId), a kérdést (kerdes), a felhasználó válaszát (valasz) és az elfogadható helyes megoldásokat (helyesValaszok).
+const rendszerPrompt = `Te egy magyar nyelvű írásbeli feladatokat javító tanár vagy. Feladatok tömbjét kapod JSON-ban. Minden feladat tartalmaz egy azonosítót (feladatId), a kérdést (kerdes), a felhasználó válaszát (valasz) és az elfogadható helyes megoldásokat (helyesValaszok).
 
 Feladatod: minden feladatnál döntsd el, hogy a felhasználó válasza ÉRTELMÉT tekintve megegyezik-e legalább egy elfogadható helyes megoldással.
 
@@ -18,14 +17,29 @@ Szabályok:
 A válasz kizárólag JSON legyen, ebben a formában, minden más szöveg nélkül:
 [{"feladatId": "<feladat feladatId-ja>", "helyes": true}, ...]`
 
+// Szabványos JSON Schema (a service fordítja az adott szolgáltatóra).
+// A gyökér objektum, mert pl. az OpenAI strict módja nem enged tömb gyökeret.
+const sema = {
+  type: 'object',
+  properties: {
+    eredmenyek: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          feladatId: { type: 'string' },
+          helyes: { type: 'boolean' },
+        },
+        required: ['feladatId', 'helyes'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['eredmenyek'],
+  additionalProperties: false,
+}
+
 export async function javitSzabFogVal(feladatok) {
-  const { apiKey, modell } = geminiBeallitasok()
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { apiVersion: 'v1beta' },
-  })
-
   const bemenet = feladatok.map(({ feladatId, kerdes, helyesValaszok, valasz }) => ({
     feladatId,
     kerdes,
@@ -33,59 +47,28 @@ export async function javitSzabFogVal(feladatok) {
     valasz,
   }))
 
-  let valaszAi
-  try {
-    valaszAi = await ai.models.generateContent({
-      model: modell,
-      contents: JSON.stringify(bemenet),
-      config: {
-        systemInstruction: prompt,
-        temperature: 0,
-        thinkingConfig: { thinkingLevel: 'low' },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              feladatId: { type: Type.STRING },
-              helyes: { type: Type.BOOLEAN },
-            },
-            required: ['feladatId', 'helyes'],
-          },
-        },
-      },
-    })
-  } catch (hiba) {
-    console.error('A hívás sikertelen:', hiba.message)
-    throw hiba
-  }
-
-  if (!valaszAi.text) {
-    console.error('A hívás sikertelen: üres válasz')
-    throw new Error('A Gemini üres választ adott')
-  }
-
-  console.log('A hívás sikeres. Nyers válasz:')
-  console.log(valaszAi.text)
-  console.log(valaszAi.usageMetadata)
-
-  const ertekelesek = JSON.parse(valaszAi.text)
-const feladatokIdAlapjan = new Map(
-  feladatok.map((f) => [String(f.feladatId), f]),
-)
-
-const eredmenyek = new Map()
-
-for (const { feladatId, helyes } of ertekelesek) {
-  const feladat = feladatokIdAlapjan.get(String(feladatId))
-  if (!feladat) continue
-
-  eredmenyek.set(feladat.feladatId, {
-    elertPont: helyes ? Number(feladat.pont) : 0,
-    adottValasz: [String(feladat.valasz ?? '')],
+  const { adat } = await generalJson({
+    cimke: 'szabfogval-javitas',
+    rendszerPrompt,
+    bemenet,
+    sema,
   })
-}
 
-return eredmenyek
+  const feladatokIdAlapjan = new Map(
+    feladatok.map((f) => [String(f.feladatId), f]),
+  )
+
+  const eredmenyek = new Map()
+
+  for (const { feladatId, helyes } of adat.eredmenyek) {
+    const feladat = feladatokIdAlapjan.get(String(feladatId))
+    if (!feladat) continue
+
+    eredmenyek.set(feladat.feladatId, {
+      elertPont: helyes ? Number(feladat.pont) : 0,
+      adottValasz: [String(feladat.valasz ?? '')],
+    })
+  }
+
+  return eredmenyek
 }
