@@ -16,8 +16,12 @@ export default function Navbar() {
       return
     }
 
+    setMobileMenuOpen(false)
     navigate('/')
   }
+
+  const displayName = user?.user_metadata?.felhasznalonev ?? user?.email
+  const initial = displayName ? displayName.charAt(0).toUpperCase() : '?'
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass-nav">
@@ -55,21 +59,21 @@ export default function Navbar() {
           </Link>
 
           {loading ? null : user ? (
-            <div className="flex items-center gap-4">
-
-              <Link
-                to="/profil"
-                className="text-slate-700 hover:text-primary font-medium whitespace-nowrap"
-              >
-                {user.user_metadata?.felhasznalonev ?? user.email}
-              </Link>
+            <div className="flex items-center gap-5">
 
               <button
                 onClick={handleSignOut}
-                className="bg-slate-900 text-white px-5 py-2.5 rounded-lg font-bold whitespace-nowrap hover:bg-primary transition-all shadow-md"
+                className="text-slate-700 hover:text-primary font-medium whitespace-nowrap transition-colors"
               >
                 Kijelentkezés
               </button>
+
+              <Link
+                to="/profil"
+                className="bg-primary text-white px-5 py-2.5 rounded-lg font-bold whitespace-nowrap hover:bg-primary/90 transition-all shadow-md max-w-[220px] truncate"
+              >
+                {displayName}
+              </Link>
 
             </div>
           ) : (
@@ -102,6 +106,17 @@ export default function Navbar() {
 
           <div className="px-4 py-4 flex flex-col gap-2">
 
+            {/* PROFIL – mobilon is felül, kiemelve */}
+            {!loading && user && (
+              <Link
+                to="/profil"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-4 py-3 rounded-xl bg-primary text-white font-bold truncate"
+              >
+                {displayName}
+              </Link>
+            )}
+
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
@@ -121,22 +136,12 @@ export default function Navbar() {
             <div className="h-px bg-primary/10 my-2" />
 
             {loading ? null : user ? (
-              <>
-                <Link
-                  to="/profil"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-3 rounded-xl text-slate-700 font-medium hover:bg-primary/10"
-                >
-                  {user.user_metadata?.felhasznalonev ?? user.email}
-                </Link>
-
-                <button
-                  onClick={handleSignOut}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-900 text-white font-bold text-left"
-                >
-                  Kijelentkezés
-                </button>
-              </>
+              <button
+                onClick={handleSignOut}
+                className="w-full px-4 py-3 rounded-xl text-slate-700 font-medium text-left hover:bg-primary/10"
+              >
+                Kijelentkezés
+              </button>
             ) : (
               <Link
                 to="/login"
