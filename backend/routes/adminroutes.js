@@ -75,6 +75,46 @@ router.get('/stats', requireAdmin, async (req, res, next) => {
   }
 })
 
+// Feladatsorok: tantárgy + év + szint szerint csoportosítva
+router.get('/task-sets', requireAdmin, async (req, res, next) => {
+  try {
+    const rows = await sql`
+      select
+        ta.id   as tantargy_id,
+        ta.nev  as tantargy,
+        e.id    as ev_id,
+        e.ev    as ev,
+        e.szint as szint,
+        count(f.id)::int as feladatok_szama,
+        'Feltöltött' as allapot
+      from feladatok f
+      join temakorok t   on t.id  = f.temakor_id
+      join tantargyak ta on ta.id = t.tantargy_id
+      join ev e          on e.id  = f.ev_id
+      group by ta.id, ta.nev, e.id, e.ev, e.szint
+      order by ta.nev, e.ev desc, e.szint
+    `
+
+
+    const SZINT_NEVEK = {
+      kozep: 'Középszint',
+      emelt: 'Emeltszint'
+    }
+
+    res.json(rows.map(r => ({
+      tantargyId: r.tantargy_id,
+      tantargy: r.tantargy,
+      evId: r.ev_id,
+      ev: r.ev,
+      szint: SZINT_NEVEK[r.szint?.toLowerCase()] ?? r.szint,
+      feladatokSzama: r.feladatok_szama,
+      allapot: r.allapot
+    })))
+  } catch (err) {
+    next(err)
+  }
+})
+
 //Tantárgyak és a hozzájuk tartozó feladatok száma
 // A feladat tantárgya a feladatok -> temakorok -> tantargyak kapcsolaton keresztül érhető el.
 router.get('/subjects', requireAdmin, async (req, res, next) => {
