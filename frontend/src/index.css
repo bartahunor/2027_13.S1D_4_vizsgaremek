@@ -489,3 +489,33 @@ html {
   background: #351f5b;
 }
 
+/*előtünések*/
+.reveal {
+    opacity: 0;
+    transition:
+        opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.reveal-up    { transform: translate3d(0, 28px, 0); }
+.reveal-left  { transform: translate3d(-32px, 0, 0); }
+.reveal-right { transform: translate3d(32px, 0, 0); }
+.reveal-scale { transform: scale(0.95); }
+.reveal-fade  { transform: none; }
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    will-change: auto; /* animáció után felszabadítja a GPU réteget */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}

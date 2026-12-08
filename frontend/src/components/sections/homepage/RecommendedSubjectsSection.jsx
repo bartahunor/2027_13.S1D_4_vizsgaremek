@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import SubjectCard from "../../ui/SubjectCard";
+import Reveal from "../../layout/Reveal";
 import { publicFetch } from '../../../lib/publicFetch';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
@@ -153,48 +154,56 @@ function RecommendedSubjectsSection() {
             />
 
             <div className="relative z-10 max-w-7xl mx-auto">
-                <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
-                    <div className="max-w-xl">
-                        <h2 className="text-4xl font-black mb-4" id="tantargyak">
-                            Tantárgyaink:
-                        </h2>
-                        <p className="text-slate-500">
-                            Minden tananyagunk az Oktatási Hivatal által közzétett érettségi
-                            feladatok követelményeit tartalmazza.
-                        </p>
+
+                <Reveal>
+                    <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                        <div className="max-w-xl">
+                            <h2 className="text-4xl font-black mb-4" id="tantargyak">
+                                Tantárgyaink:
+                            </h2>
+                            <p className="text-slate-500">
+                                Minden tananyagunk az Oktatási Hivatal által közzétett érettségi
+                                feladatok követelményeit tartalmazza.
+                            </p>
+                        </div>
+                        <a
+                            className="text-primary font-bold flex items-center gap-2 group"
+                            href="#"
+                        ></a>
                     </div>
-                    <a
-                        className="text-primary font-bold flex items-center gap-2 group"
-                        href="#"
-                    ></a>
-                </div>
+                </Reveal>
 
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                     {isLoading
                         ? Array.from({ length: 4 }).map((_, index) => (
-                              <div
-                                  key={index}
-                                  className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
-                              >
-                                  {/* Az ikon doboz pontos mérete (w-16 h-16 rounded-xl mb-6) */}
-                                  <Skeleton width={64} height={64} borderRadius={12} className="mb-6" />
-                                  {/* Tantárgy neve */}
-                                  <Skeleton width="70%" height={24} className="mb-3" />
-                                  {/* Témakörök és feladatok száma */}
-                                  <Skeleton width="50%" height={16} className="mb-1" />
-                                  <Skeleton width="45%" height={16} />
-                              </div>
-                          ))
+                            <div
+                                key={index}
+                                className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
+                            >
+                                {/* Az ikon doboz pontos mérete (w-16 h-16 rounded-xl mb-6) */}
+                                <Skeleton width={64} height={64} borderRadius={12} className="mb-6" />
+                                {/* Tantárgy neve */}
+                                <Skeleton width="70%" height={24} className="mb-3" />
+                                {/* Témakörök és feladatok száma */}
+                                <Skeleton width="50%" height={16} className="mb-1" />
+                                <Skeleton width="45%" height={16} />
+                            </div>
+                        ))
                         : subjects.map((subject, index) => (
-                              <SubjectCard
-                                  key={index}
-                                  icon={subject.icon}
-                                  color={subject.color}
-                                  name={subject.name}
-                                  topic={subject.topic}
-                                  task={subject.task}
-                              />
-                          ))}
+                            <Reveal
+                                key={subject.name}
+                                delay={Math.min(index, 5) * 80}
+                                className="h-full"
+                            >
+                                <SubjectCard
+                                    icon={subject.icon}
+                                    color={subject.color}
+                                    name={subject.name}
+                                    topic={subject.topic}
+                                    task={subject.task}
+                                />
+                            </Reveal>
+                        ))}
                 </div>
             </div>
         </section>

@@ -15,6 +15,7 @@ import ProfilePage from './components/pages/Profile'
 import ForgotPasswordPage from './components/pages/PasswordRecoveryPage'
 import ResetPasswordPage from './components/pages/NewPasswordPage'
 import NotFoundPage from './components/pages/NotFoundPage'
+import Reveal from './components/layout/Reveal'
 
 export default function App() {
   return (

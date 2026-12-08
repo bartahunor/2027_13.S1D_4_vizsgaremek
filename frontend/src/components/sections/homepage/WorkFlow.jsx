@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Reveal from "../../layout/Reveal";
 
 const steps = [
   {
@@ -68,11 +69,13 @@ function WorkFlow() {
         ========================================== */}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center min-w-0 w-full">
+
           {/* =======================================
               BAL OLDAL
           ======================================== */}
-  
-          <div className="lg:col-span-6 flex flex-col justify-center space-y-7 pr-0 lg:pr-6 z-10">
+
+          <Reveal variant="left" className="lg:col-span-6">
+          <div className="flex flex-col justify-center space-y-7 pr-0 lg:pr-6 z-10">
 
             {/* Cím */}
             <div className="space-y-3.5">
@@ -162,12 +165,18 @@ function WorkFlow() {
             </div>
 
           </div>
+          </Reveal>
 
           {/* =======================================
               JOBB OLDAL – DOSSIER
           ======================================== */}
 
-          <div className="lg:col-span-6 flex justify-center items-center py-6 lg:py-2 min-w-0 w-full max-w-full">
+          <Reveal
+            variant="right"
+            delay={150}
+            className="lg:col-span-6 min-w-0 w-full max-w-full"
+          >
+          <div className="flex justify-center items-center py-6 lg:py-2">
 
             <div className="relative w-full max-w-[520px] h-[550px] min-w-0 flex items-end justify-center select-none floating-stage">
 
@@ -541,6 +550,7 @@ function WorkFlow() {
               </div>
             </div>
           </div>
+          </Reveal>
 
         </div>
       </div>
