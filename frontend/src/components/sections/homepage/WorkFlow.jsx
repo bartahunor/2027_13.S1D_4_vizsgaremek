@@ -67,8 +67,7 @@ function WorkFlow() {
             FŐ GRID
         ========================================== */}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center min-w-0 w-full">
           {/* =======================================
               BAL OLDAL
           ======================================== */}
@@ -168,9 +167,9 @@ function WorkFlow() {
               JOBB OLDAL – DOSSIER
           ======================================== */}
 
-          <div className="lg:col-span-6 flex justify-center items-center py-6 lg:py-2">
+          <div className="lg:col-span-6 flex justify-center items-center py-6 lg:py-2 min-w-0 w-full max-w-full">
 
-            <div className="relative w-full max-w-[520px] h-[550px] flex items-end justify-center select-none floating-stage">
+            <div className="relative w-full max-w-[520px] h-[550px] min-w-0 flex items-end justify-center select-none floating-stage">
 
               <div className="absolute w-[420px] h-[420px] rounded-full bg-violet-600/35 filter blur-[100px] -top-6 pointer-events-none" />
 
@@ -180,7 +179,7 @@ function WorkFlow() {
                   DOSSIER
               ================================== */}
 
-              <div className={`dossier-wrapper focus-${currentStep} scale-[0.82] sm:scale-90 lg:scale-100`}>
+              <div className={`dossier-wrapper min-w-0 max-w-full focus-${currentStep} scale-[0.82] sm:scale-90 lg:scale-100`}>
 
 
                 {/* =================================
@@ -188,7 +187,7 @@ function WorkFlow() {
                 ================================== */}
 
                 <div
-                  className="paper-sheet sheet-left p-5"
+                  className="paper-sheet sheet-left p-5 min-w-0 max-w-full break-words"
                   onClick={() => selectStep(1)}
                 >
                   {/* Fejléc */}
@@ -265,18 +264,7 @@ function WorkFlow() {
                           </div>
 
                           <div>
-                            <div className="text-[9px] font-semibold text-slate-800 mb-0.5">
-                              Témakör:
-                            </div>
-                            <div className="flex items-center justify-between px-2 py-1 rounded-md bg-white border-2 border-[#351F5B]/20 text-[10px] text-slate-400">
-                              <span>Válassz témakört</span>
-                              <span
-                                className="material-symbols-outlined text-slate-500"
-                                style={{ fontSize: 14 }}
-                              >
-                                expand_more
-                              </span>
-                            </div>
+                            
                           </div>
                         </div>
                       </div>
@@ -294,7 +282,7 @@ function WorkFlow() {
                 ================================== */}
 
                 <div
-                  className="paper-sheet sheet-center p-5"
+                  className="paper-sheet sheet-center p-5 min-w-0 max-w-full break-words"
                   onClick={() => selectStep(2)}
                 >
                   {/* Fejléc */}
@@ -410,7 +398,7 @@ function WorkFlow() {
                 ================================== */}
 
                 <div
-                  className="paper-sheet sheet-right p-5"
+                  className="paper-sheet sheet-right p-5 min-w-0 max-w-full break-words"
                   onClick={() => selectStep(3)}
                 >
                   {/* Fejléc (mint a ResultPage-en) */}
@@ -479,8 +467,6 @@ function WorkFlow() {
 
                       {[
                         { nev: "Reformkor és szabadságharc", elert: 14, max: 15 },
-                        { nev: "Világháborúk kora", elert: 12, max: 15 },
-                        { nev: "Magyarország a 20. században", elert: 16, max: 20 },
                       ].map((t) => {
                         const percent = Math.round((t.elert / t.max) * 100);
                         return (
