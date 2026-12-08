@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import SubjectCard from "../../ui/SubjectCard";
-import { apiFetch } from  '../../../lib/apiClient';
-import { publicFetch } from  '../../../lib/publicFetch';
+import { publicFetch } from '../../../lib/publicFetch';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
 
 const SUBJECT_STYLES = {
     "Angol nyelv": {
@@ -69,8 +70,8 @@ function RecommendedSubjectsSection() {
         fetchTasks();
     }, []);
 
-    if (loading) return <p>Betöltés...</p>;
-    if (loading2) return <p>Betöltés...</p>;
+    const isLoading = loading || loading2;
+
     if (error) return <p>Hiba: {error}</p>;
     if (error2) return <p>Hiba: {error2}</p>;
 
@@ -97,59 +98,60 @@ function RecommendedSubjectsSection() {
         <section className="relative isolate py-62 px-6 overflow-hidden">
             <div
                 className="
-        absolute top-0 right-0 -z-10
-        w-[28rem] h-[28rem]
-        bg-purple-200/40
-        rounded-full
-        -mr-56 -mt-56
-        animate-float-subtle
-        pointer-events-none
-    "
+                    absolute top-0 right-0 -z-10
+                    w-[28rem] h-[28rem]
+                    bg-purple-200/40
+                    rounded-full
+                    -mr-56 -mt-56
+                    animate-float-subtle
+                    pointer-events-none
+                "
                 aria-hidden="true"
             />
 
             {/* Felső jobb körvonal */}
             <div
                 className="
-        absolute top-12 right-12 -z-10
-        w-[38rem] h-[38rem]
-        border border-purple-300/50
-        rounded-full
-        -mr-72 -mt-72
-        animate-spin-slow
-        pointer-events-none
-    "
+                    absolute top-12 right-12 -z-10
+                    w-[38rem] h-[38rem]
+                    border border-purple-300/50
+                    rounded-full
+                    -mr-72 -mt-72
+                    animate-spin-slow
+                    pointer-events-none
+                "
                 aria-hidden="true"
             />
 
             {/* Alsó bal kitöltött kör */}
             <div
                 className="
-        absolute bottom-0 left-0 -z-10
-        w-[28rem] h-[28rem]
-        bg-violet-200/40
-        rounded-full
-        -ml-56 -mb-56
-        animate-pulse-slow
-        pointer-events-none
-    "
+                    absolute bottom-0 left-0 -z-10
+                    w-[28rem] h-[28rem]
+                    bg-violet-200/40
+                    rounded-full
+                    -ml-56 -mb-56
+                    animate-pulse-slow
+                    pointer-events-none
+                "
                 aria-hidden="true"
             />
 
             {/* Alsó bal körvonal */}
             <div
                 className="
-        absolute bottom-12 left-12 -z-10
-        w-[38rem] h-[38rem]
-        border border-violet-300/50
-        rounded-full
-        -ml-72 -mb-72
-        animate-spin-slow
-        pointer-events-none
-    "
+                    absolute bottom-12 left-12 -z-10
+                    w-[38rem] h-[38rem]
+                    border border-violet-300/50
+                    rounded-full
+                    -ml-72 -mb-72
+                    animate-spin-slow
+                    pointer-events-none
+                "
                 style={{ animationDirection: "reverse" }}
                 aria-hidden="true"
             />
+
             <div className="relative z-10 max-w-7xl mx-auto">
                 <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
                     <div className="max-w-xl">
@@ -166,17 +168,33 @@ function RecommendedSubjectsSection() {
                         href="#"
                     ></a>
                 </div>
+
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-                    {subjects.map((subject, index) => (
-                        <SubjectCard
-                            key={index}
-                            icon={subject.icon}
-                            color={subject.color}
-                            name={subject.name}
-                            topic={subject.topic}
-                            task={subject.task}
-                        />
-                    ))}
+                    {isLoading
+                        ? Array.from({ length: 4 }).map((_, index) => (
+                              <div
+                                  key={index}
+                                  className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
+                              >
+                                  {/* Az ikon doboz pontos mérete (w-16 h-16 rounded-xl mb-6) */}
+                                  <Skeleton width={64} height={64} borderRadius={12} className="mb-6" />
+                                  {/* Tantárgy neve */}
+                                  <Skeleton width="70%" height={24} className="mb-3" />
+                                  {/* Témakörök és feladatok száma */}
+                                  <Skeleton width="50%" height={16} className="mb-1" />
+                                  <Skeleton width="45%" height={16} />
+                              </div>
+                          ))
+                        : subjects.map((subject, index) => (
+                              <SubjectCard
+                                  key={index}
+                                  icon={subject.icon}
+                                  color={subject.color}
+                                  name={subject.name}
+                                  topic={subject.topic}
+                                  task={subject.task}
+                              />
+                          ))}
                 </div>
             </div>
         </section>
