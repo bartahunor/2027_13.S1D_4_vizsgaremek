@@ -78,7 +78,7 @@ namespace TudasterAdmin
         {
             InitializeComponent();
             LoadTestTasks();
-            LoadTestExamSets();
+            _ = LoadExamSetsAsync();
             _ = LoadSubjectsAsync();
             _ = LoadDashboardDataAsync();
             _ = LoadTopicsAsync();
@@ -214,43 +214,68 @@ namespace TudasterAdmin
             });
         }
 
-        private void LoadTestExamSets()
+        private async Task LoadExamSetsAsync()
         {
-            _examSets.Add(new ExamSetItem
-            {
-                Id = 1,
-                Year = "2025",
-                Subject = "Történelem",
-                Level = "Középszint",
-                Type = "Írásbeli",
-                Title = "2025. májusi történelem érettségi",
-                TaskCount = 30,
-                Status = "Ellenőrzött"
-            });
+            _examSets.Clear();
 
-            _examSets.Add(new ExamSetItem
+            // 1) Feltöltött feladatsorok az API-ból
+            try
             {
-                Id = 2,
-                Year = "2025",
-                Subject = "Irodalom",
-                Level = "Emelt szint",
-                Type = "Írásbeli",
-                Title = "2025. májusi magyar nyelv és irodalom",
-                TaskCount = 28,
-                Status = "Ellenőrzésre vár"
-            });
+                var taskSets = await GetFromBackendAsync<List<TaskSetResponse>>("task-sets")
+                               ?? new List<TaskSetResponse>();
 
-            _examSets.Add(new ExamSetItem
+                foreach (var t in taskSets)
+                {
+                    _examSets.Add(new ExamSetItem
+                    {
+                        Id = _examSets.Count + 1,
+                        SubjectId = t.TantargyId,
+                        YearId = t.EvId,
+                        Year = t.Ev.ToString(),
+                        Subject = t.Tantargy,
+                        Level = t.Szint,
+                        TaskCount = t.FeladatokSzama,
+                        Status = t.Allapot,
+                    });
+                }
+            }
+            catch (Exception ex)
             {
-                Id = 3,
-                Year = "2024",
-                Subject = "Történelem",
-                Level = "Emelt szint",
-                Type = "Írásbeli",
-                Title = "2024. májusi történelem érettségi",
-                TaskCount = 32,
-                Status = "Ellenőrzött"
-            });
+                MessageBox.Show(
+                    "Nem sikerült betölteni a feltöltött feladatsorokat: " + ex.Message,
+                    "Hiba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+
+            // 2) Lokálisan mentett feladatsorok
+            try
+            {
+                foreach (var summary in DraftStore.List())
+                {
+                    var draft = DraftStore.Load(summary.Id);
+                    if (draft == null)
+                        continue;
+
+                    _examSets.Add(new ExamSetItem
+                    {
+                        Id = _examSets.Count + 1,
+                        Year = draft.Year.ToString(),
+                        Subject = draft.Subject,
+                        Level = draft.Level,
+                        TaskCount = draft.Tasks?.Count ?? 0,
+                        Status = "Vázlat",
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Nem sikerült betölteni a mentett vázlatokat: " + ex.Message,
+                    "Hiba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
         }
 
 
@@ -760,26 +785,7 @@ namespace TudasterAdmin
                     Grid.SetColumn(nameText, 0);
                     row.Children.Add(nameText);
 
-                    var deleteBtn = UiKit.DeleteButton();
-                    string captured = typeName;
-                    deleteBtn.Click += (s, e) =>
-                    {
-                        var answer = MessageBox.Show(
-                            $"Biztosan törölni szeretnéd ezt a típust?\n\n{captured}",
-                            "Típus törlése",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Question);
-
-                        if (answer == MessageBoxResult.Yes)
-                        {
-                            _localTaskTypes.Remove(captured);
-                            SaveLocalTaskTypes();
-                            RefreshList();
-                        }
-                    };
-                    Grid.SetColumn(deleteBtn, 1);
-                    row.Children.Add(deleteBtn);
-
+                    
                     card.Child = row;
                     listPanel.Children.Add(card);
                 }
@@ -1000,25 +1006,7 @@ namespace TudasterAdmin
                     Grid.SetColumn(info, 0);
                     row.Children.Add(info);
 
-                    var deleteBtn = UiKit.DeleteButton();
-                    deleteBtn.VerticalAlignment = VerticalAlignment.Center;
-                    deleteBtn.Click += (s, e) =>
-                    {
-                        var answer = MessageBox.Show(
-                            confirmText,
-                            "Tantárgy törlése",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Question);
-
-                        if (answer == MessageBoxResult.Yes)
-                        {
-                            onDelete();
-                            SaveLocalSubjects();
-                            RefreshList();
-                        }
-                    };
-                    Grid.SetColumn(deleteBtn, 1);
-                    row.Children.Add(deleteBtn);
+                    
 
                     card.Child = row;
                     listPanel.Children.Add(card);
@@ -2196,25 +2184,7 @@ namespace TudasterAdmin
                     Grid.SetColumn(info, 0);
                     row.Children.Add(info);
 
-                    var deleteBtn = UiKit.DeleteButton();
-                    deleteBtn.VerticalAlignment = VerticalAlignment.Center;
-                    deleteBtn.Click += (s, e) =>
-                    {
-                        var answer = MessageBox.Show(
-                            confirmText,
-                            "Témakör törlése",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Question);
-
-                        if (answer == MessageBoxResult.Yes)
-                        {
-                            onDelete();
-                            SaveLocalTopics();
-                            RefreshList();
-                        }
-                    };
-                    Grid.SetColumn(deleteBtn, 1);
-                    row.Children.Add(deleteBtn);
+                    
 
                     card.Child = row;
                     listPanel.Children.Add(card);
@@ -2453,7 +2423,7 @@ namespace TudasterAdmin
 
             new Setter(Control.FontWeightProperty, FontWeights.SemiBold),
             new Setter(Control.FontSizeProperty, 12.5),
-            new Setter(Control.PaddingProperty, new Thickness(14, 14, 14, 14)),
+            new Setter(Control.PaddingProperty, new Thickness(12, 14, 14, 14)),
             new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center),
             new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Left),
             new Setter(Control.BorderThicknessProperty, new Thickness(0, 0, 0, 1)),
@@ -2525,6 +2495,12 @@ namespace TudasterAdmin
             centeredNumberStyle.Setters.Add(
                 new Setter(FrameworkElement.MarginProperty, new Thickness(0)));
 
+            var centeredHeaderStyle = new Style(typeof(DataGridColumnHeader),
+                (Style)_examSetGrid.ColumnHeaderStyle);
+
+            centeredHeaderStyle.Setters.Add(
+                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Center));
+
             // Sorok stílusa
             var rowStyle = new Style(typeof(DataGridRow));
 
@@ -2563,12 +2539,13 @@ namespace TudasterAdmin
 
             _examSetGrid.RowStyle = rowStyle;
 
-            // ID - középre igazítva
+            // ID - középre igazítva (fix, keskeny)
             _examSetGrid.Columns.Add(new DataGridTextColumn
             {
                 Header = "ID",
                 Binding = new Binding("Id"),
                 Width = 60,
+                HeaderStyle = centeredHeaderStyle,      
                 ElementStyle = centeredNumberStyle
             });
 
@@ -2577,7 +2554,8 @@ namespace TudasterAdmin
             {
                 Header = "Év",
                 Binding = new Binding("Year"),
-                Width = 70,
+                Width = new DataGridLength(0.7, DataGridLengthUnitType.Star),
+                MinWidth = 70,
                 ElementStyle = textStyle
             });
 
@@ -2586,7 +2564,8 @@ namespace TudasterAdmin
             {
                 Header = "Tantárgy",
                 Binding = new Binding("Subject"),
-                Width = 130,
+                Width = new DataGridLength(1.6, DataGridLengthUnitType.Star),
+                MinWidth = 130,
                 ElementStyle = textStyle
             });
 
@@ -2595,25 +2574,8 @@ namespace TudasterAdmin
             {
                 Header = "Szint",
                 Binding = new Binding("Level"),
-                Width = 120,
-                ElementStyle = textStyle
-            });
-
-            // Típus
-            _examSetGrid.Columns.Add(new DataGridTextColumn
-            {
-                Header = "Típus",
-                Binding = new Binding("Type"),
-                Width = 110,
-                ElementStyle = textStyle
-            });
-
-            // Feladatsor
-            _examSetGrid.Columns.Add(new DataGridTextColumn
-            {
-                Header = "Feladatsor",
-                Binding = new Binding("Title"),
-                Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+                Width = new DataGridLength(1.3, DataGridLengthUnitType.Star),
+                MinWidth = 120,
                 ElementStyle = textStyle
             });
 
@@ -2622,7 +2584,9 @@ namespace TudasterAdmin
             {
                 Header = "Feladatok",
                 Binding = new Binding("TaskCount"),
-                Width = 110,
+                Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+                MinWidth = 100,
+                HeaderStyle = centeredHeaderStyle,
                 ElementStyle = centeredNumberStyle
             });
 
@@ -2631,7 +2595,8 @@ namespace TudasterAdmin
             {
                 Header = "Állapot",
                 Binding = new Binding("Status"),
-                Width = 140,
+                Width = new DataGridLength(1.3, DataGridLengthUnitType.Star),
+                MinWidth = 120,
                 ElementStyle = textStyle
             });
 
@@ -3283,6 +3248,8 @@ namespace TudasterAdmin
         public class ExamSetItem
         {
             public int Id { get; set; }
+            public int YearId { get; set; }
+            public int SubjectId { get; set; }
             public string Year { get; set; } = "";
             public string Subject { get; set; } = "";
             public string Level { get; set; } = "";
@@ -3336,6 +3303,31 @@ namespace TudasterAdmin
             [JsonPropertyName("felhasznalokSzama")]
             public int FelhasznalokSzama { get; set; }
         }
+
+        public class TaskSetResponse
+        {
+            [JsonPropertyName("tantargyId")]
+            public int TantargyId { get; set; }
+
+            [JsonPropertyName("tantargy")]
+            public string Tantargy { get; set; } = "";
+
+            [JsonPropertyName("evId")]
+            public int EvId { get; set; }
+
+            [JsonPropertyName("ev")]
+            public int Ev { get; set; }
+
+            [JsonPropertyName("szint")]
+            public string Szint { get; set; } = "";
+
+            [JsonPropertyName("feladatokSzama")]
+            public int FeladatokSzama { get; set; }
+
+            [JsonPropertyName("allapot")]
+            public string Allapot { get; set; } = "";
+        }
+
         public class SubjectResponse
         {
             [JsonPropertyName("id")]

@@ -1,6 +1,6 @@
-
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext' // igazítsd a saját útvonalhoz
+import Reveal from '../../layout/Reveal'
 
 const buttonClasses = `
   bg-white
@@ -23,6 +23,7 @@ function CTASection() {
   const isLoggedIn = Boolean(user)
   return (
     <section className="py-20 px-6 relative overflow-hidden">
+      <Reveal variant="scale">
       <div className="max-w-5xl mx-auto bg-secondary rounded-[3rem] p-12 lg:p-20 text-center text-white relative overflow-hidden shadow-2xl z-10">
 
         {/* Bal felső lila fény */}
@@ -157,10 +158,9 @@ function CTASection() {
           )}
         </div>
       </div>
+      </Reveal>
     </section>
   );
 };
 
 export default CTASection;
-
-
