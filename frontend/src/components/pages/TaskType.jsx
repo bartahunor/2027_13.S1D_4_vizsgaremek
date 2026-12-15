@@ -46,8 +46,8 @@ function TaskSelection() {
     }, []);
 
     const LEVEL_LABELS = {
-        kozep: 'Közép szint',
-        emelt: 'Emelt szint',
+        kozep: 'Középszint',
+        emelt: 'Emeltszint',
     };
 
     useEffect(() => {
@@ -72,8 +72,16 @@ function TaskSelection() {
                     name: LEVEL_LABELS[item.szint] ?? item.szint,
                 }));
 
+                const formattedYears = yearData.map((item) => ({
+                    id: item.id,
+                    value: item.id,
+                    ev: item.ev,
+                    idoszak: item.idoszak,
+                    name: item.idoszak ? `${item.ev} · ${item.idoszak}` : `${item.ev}`,
+                }));
+
                 setLevels(formattedLevels);
-                setYears(yearData);
+                setYears(formattedYears);
                 setTopics(topicData);
             } catch (err) {
                 setError("Nem sikerült betölteni a tantárgyhoz tartozó adatokat.");
@@ -139,11 +147,24 @@ function TaskSelection() {
             level: selectedLevel,
         });
 
-        if (selectedYear) params.set('year', selectedYear);
+        if (selectedYear) {
+            params.set('year', selectedYear); // az ev tábla id-ja
+
+            // A választott év felirata (év + időszak), hogy a gyakorlás oldalnak ne kelljen külön lekérnie
+            const selectedYearItem = years.find(
+                (year) => String(year.id) === String(selectedYear),
+            );
+            if (selectedYearItem) {
+                const yearName = selectedYearItem.idoszak
+                    ? `${selectedYearItem.ev} ${selectedYearItem.idoszak}`
+                    : `${selectedYearItem.ev}`;
+                params.set('year_name', yearName);
+            }
+        }
+
         if (selectedTopic) {
             params.set('topic', selectedTopic);
 
-            // A választott témakör neve, hogy a gyakorlás oldalnak ne kelljen külön lekérnie
             const topicName = topics.find(
                 (topic) => String(topic.id) === String(selectedTopic),
             )?.nev;
@@ -318,30 +339,24 @@ function TaskSelection() {
                                     Évszám:
                                 </label>
 
-
                                 <select
                                     id="yearSelect"
                                     value={selectedYear}
                                     onChange={handleYearChange}
                                     className="w-full p-3 border-2 border-primary/20 rounded-xl bg-white text-slate-800 mb-5"
                                 >
-
                                     <option value="">
                                         Válassz évszámot
                                     </option>
 
-
                                     {years.map((year) => (
-
                                         <option
                                             key={year.id}
-                                            value={year.ev}
+                                            value={year.id}
                                         >
-                                            {year.ev}
+                                            {year.name}
                                         </option>
-
                                     ))}
-
                                 </select>
 
 

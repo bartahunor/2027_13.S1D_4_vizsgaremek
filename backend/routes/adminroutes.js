@@ -85,13 +85,14 @@ router.get('/task-sets', requireAdmin, async (req, res, next) => {
         e.id    as ev_id,
         e.ev    as ev,
         e.szint as szint,
+        e.idoszak as idoszak,
         count(f.id)::int as feladatok_szama,
         'Feltöltött' as allapot
       from feladatok f
       join temakorok t   on t.id  = f.temakor_id
       join tantargyak ta on ta.id = t.tantargy_id
       join ev e          on e.id  = f.ev_id
-      group by ta.id, ta.nev, e.id, e.ev, e.szint
+      group by ta.id, ta.nev, e.id, e.ev, e.szint, e.idoszak
       order by ta.nev, e.ev desc, e.szint
     `
 
@@ -107,6 +108,7 @@ router.get('/task-sets', requireAdmin, async (req, res, next) => {
       evId: r.ev_id,
       ev: r.ev,
       szint: SZINT_NEVEK[r.szint?.toLowerCase()] ?? r.szint,
+      idoszak: r.idoszak ?? '',
       feladatokSzama: r.feladatok_szama,
       allapot: r.allapot
     })))
@@ -327,10 +329,13 @@ router.post('/sourceupload', requireAdmin, (req, res, next) => {
 
 // Év + szint felvétele (pl. { "ev": 2024, "szint": "emelt" }). Visszaadja az ev tábla id-ját.
 // Ha ugyanilyen év és szint már van, a meglévő id-t adja vissza.
+const IDOSZAKOK = ['május-június', 'október-november']
+
 router.post('/evupload', requireAdmin, async (req, res, next) => {
   try {
     const ev = Number(req.body?.ev)
     const szint = typeof req.body?.szint === 'string' ? req.body.szint.trim() : ''
+    const idoszak = typeof req.body?.idoszak === 'string' ? req.body.idoszak.trim() : ''
 
     if (!Number.isInteger(ev) || ev < 1900 || ev > 2100) {
       return res.status(400).json({ error: 'Az év érvénytelen.' })
@@ -338,17 +343,22 @@ router.post('/evupload', requireAdmin, async (req, res, next) => {
     if (!szint) {
       return res.status(400).json({ error: 'A szint megadása kötelező.' })
     }
+    if (!IDOSZAKOK.includes(idoszak)) {
+      return res.status(400).json({ error: 'Az időszak érvénytelen.' })
+    }
 
     const [existing] = await sql`
-      select id from ev where ev = ${ev} and szint = ${szint} limit 1
+      select id from ev
+      where ev = ${ev} and szint = ${szint} and idoszak = ${idoszak}
+      limit 1
     `
     if (existing) {
       return res.json({ id: existing.id })
     }
 
     const [row] = await sql`
-      insert into ev (ev, szint)
-      values (${ev}, ${szint})
+      insert into ev (ev, szint, idoszak)
+      values (${ev}, ${szint}, ${idoszak})
       returning id
     `
     res.status(201).json({ id: row.id })
@@ -503,6 +513,97 @@ router.post('/tasks-upload', requireAdmin, async (req, res, next) => {
     if (err instanceof HibasAdat || /^(22|23)/.test(err.code ?? '')) {
       return res.status(400).json({ hiba: err.message })
     }
+    next(err)
+  }
+})
+
+router.post('/newtasktype', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+
+    const [existing] = await sql`
+      select id from feladat_tipusok where nev = ${nev} limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into feladat_tipusok (nev)
+      values (${nev})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/newsubject', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+
+    const [existing] = await sql`
+      select id from tantargyak where nev = ${nev} limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into tantargyak (nev)
+      values (${nev})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/newtopic', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+    const tantargyId = Number(req.body?.tantargy_id)
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+    if (!Number.isInteger(tantargyId) || tantargyId < 1) {
+      return res.status(400).json({ error: 'A tantárgy megadása kötelező.' })
+    }
+
+    const [subject] = await sql`
+      select id from tantargyak where id = ${tantargyId} limit 1
+    `
+    if (!subject) {
+      return res.status(404).json({ error: 'A megadott tantárgy nem létezik.' })
+    }
+
+    const [existing] = await sql`
+      select id from temakorok
+      where nev = ${nev} and tantargy_id = ${tantargyId}
+      limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into temakorok (nev, tantargy_id)
+      values (${nev}, ${tantargyId})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
     next(err)
   }
 })

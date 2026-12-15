@@ -115,16 +115,57 @@ namespace TudasterAdmin.Processing
                 string stem = t.Stem.Trim();
 
                 // --- Nincs részkérdés: egy feladat = egy sor ---
-                if (t.SubQuestions.Count == 0)
+                bool isTable = t.Type == "tablazatos_feladat";
+                var tableSubs = isTable
+                    ? t.SubQuestions.Where(x => string.IsNullOrWhiteSpace(x.Type) || x.Type == t.Type).ToList()
+                    : new List<AiSubDto>();
+                var otherSubs = isTable
+                    ? t.SubQuestions.Where(x => !tableSubs.Contains(x)).ToList()
+                    : t.SubQuestions.ToList();
+
+                // --- Táblázat sor (vagy részkérdés nélküli feladat): egy sor ---
+                if (t.SubQuestions.Count == 0 || (isTable && tableSubs.Count > 0))
                 {
+                    string question = stem;
+                    if (tableSubs.Count > 0)
+                    {
+                        var subs = tableSubs.Select(s => LabelCleaner.Clean(s.Text));
+                        question = stem.Length == 0 ? string.Join("\n", subs) : stem + "\n\n" + string.Join("\n", subs);
+                    }
+
+                    int? points = t.Points;
+                    if (otherSubs.Count > 0 || (!points.HasValue && tableSubs.Count > 0))
+                        points = tableSubs.Count > 0 && tableSubs.All(x => x.Points.HasValue)
+                            ? tableSubs.Sum(x => x.Points!.Value)
+                            : (otherSubs.Count > 0 ? null : t.Points);
+
+                    string? source = taskSource;
+                    if (source == null)
+                    {
+                        var subKey = tableSubs.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.SourceKey))?.SourceKey;
+                        source = ResolveSource(subKey, taskWarnings);
+                    }
+
+                    // Ha van külön részkérdés is, a táblázat sor részjele "a-c" jellegű
+                    string? tableLabel = null;
+                    if (otherSubs.Count > 0 && tableSubs.Count > 0)
+                    {
+                        string f = tableSubs.First().Label.Trim().TrimEnd(')', '.');
+                        string l = tableSubs.Last().Label.Trim().TrimEnd(')', '.');
+                        tableLabel = f == l ? f : $"{f}-{l}";
+                    }
+
                     draft.Tasks.Add(new DraftTask
                     {
                         Number = t.Number,
+                        PartLabel = tableLabel,
                         TopicId = topicId,
-                        SourceKey = taskSource,
-                        Question = stem,
-                        Options = t.Options.ToList(),
-                        Points = t.Points,
+                        SourceKey = source,
+                        Question = question,
+                        Options = otherSubs.Count > 0
+                        ? new List<string>()
+                        : t.Options.Select(LabelCleaner.Clean).ToList(),
+                        Points = points,
                         TypeName = t.Type,
                         TableColumns = t.Table.Columns.ToList(),
                         TableCells = cells,
@@ -132,15 +173,16 @@ namespace TudasterAdmin.Processing
                         HasFigure = t.HasFigure,
                         PageFrom = t.PageFrom,
                         PageTo = t.PageTo,
-                        Warnings = taskWarnings,
+                        Warnings = new List<string>(taskWarnings),
                         NeedsReview = taskWarnings.Count > 0 || t.HasFigure || cells.Count > 0
                     });
-                    continue;
                 }
 
-                // --- Van részkérdés: minden részkérdés külön sor, saját vagy a feladat forrásával ---
-                bool first = true;
-                foreach (var s in t.SubQuestions)
+                if (t.SubQuestions.Count == 0 || otherSubs.Count == 0) continue;
+
+                // --- A többi részkérdés külön sor, saját típussal, saját vagy a feladat forrásával ---
+                bool first = !(isTable && tableSubs.Count > 0);
+                foreach (var s in otherSubs)
                 {
                     var warnings = new List<string>(taskWarnings);
 
@@ -149,9 +191,10 @@ namespace TudasterAdmin.Processing
                         : ResolveSource(s.SourceKey, warnings);
 
                     string label = s.Label.Trim().TrimEnd(')', '.');
+                    string subText = LabelCleaner.Clean(s.Text);
                     string question = stem.Length == 0
-                        ? s.Text.Trim()
-                        : $"{stem}\n\n{label}) {s.Text.Trim()}";
+                        ? subText
+                        : $"{stem}\n\n{subText}";
 
                     draft.Tasks.Add(new DraftTask
                     {
@@ -160,10 +203,9 @@ namespace TudasterAdmin.Processing
                         TopicId = topicId,
                         SourceKey = subSource,
                         Question = question,
-                        Options = t.Options.ToList(),
+                        Options = t.Options.Select(LabelCleaner.Clean).ToList(),
                         Points = s.Points,
-                        TypeName = t.Type,
-                        // a táblázat csak az első részhez kerül, hogy ne duplázódjon
+                        TypeName = string.IsNullOrWhiteSpace(s.Type) ? t.Type : s.Type,
                         TableColumns = first ? t.Table.Columns.ToList() : new List<string>(),
                         TableCells = first ? cells : new List<DraftCell>(),
                         AnswerLines = t.AnswerLines,

@@ -18,6 +18,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using TudasterAdmin.Processing;
+using TudasterAdmin.Services;
 using static TudasterAdmin.MainWindow;
 
 
@@ -45,6 +46,8 @@ namespace TudasterAdmin
 
         private readonly List<string> _localSubjects = new();
         private readonly List<int> _hiddenSubjectIds = new();
+
+        private readonly BackendClient _backend = BackendClient.Default;
 
         private static string LocalSubjectsPath => System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -89,26 +92,7 @@ namespace TudasterAdmin
             LoadLocalSubjects();
         }
 
-        private async Task<T> GetFromBackendAsync<T>(string path)
-        {
-            string url = $"{ApiConfig.BackendApiUrl}/adminroutes/{path}";
-
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", SessionStore.AccessToken);
-
-            HttpResponseMessage response = await _httpClient.SendAsync(request);
-            string responseBody = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new Exception($"{path} hívás sikertelen ({(int)response.StatusCode}): {responseBody}");
-            }
-
-            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-
-            return JsonSerializer.Deserialize<T>(responseBody, options)
-                ?? throw new Exception("A backend üres választ adott vissza.");
-        }
+        
         private int GetPendingDraftCount()
         {
             var drafts = DraftStore.List();
@@ -144,7 +128,7 @@ namespace TudasterAdmin
         {
             try
             {
-                DashboardStatsResponse stats = await GetFromBackendAsync<DashboardStatsResponse>("stats");
+                DashboardStatsResponse stats = await _backend.GetAsync<DashboardStatsResponse>("stats");
 
                 TaskCountText.Text = stats.FeladatokSzama.ToString();
                 ExamSetCountText.Text = stats.FeladatsorokSzama.ToString();
@@ -221,7 +205,7 @@ namespace TudasterAdmin
             // 1) Feltöltött feladatsorok az API-ból
             try
             {
-                var taskSets = await GetFromBackendAsync<List<TaskSetResponse>>("task-sets")
+                var taskSets = await _backend.GetAsync<List<TaskSetResponse>>("task-sets")
                                ?? new List<TaskSetResponse>();
 
                 foreach (var t in taskSets)
@@ -232,6 +216,7 @@ namespace TudasterAdmin
                         SubjectId = t.TantargyId,
                         YearId = t.EvId,
                         Year = t.Ev.ToString(),
+                        Period = t.Idoszak,
                         Subject = t.Tantargy,
                         Level = t.Szint,
                         TaskCount = t.FeladatokSzama,
@@ -261,6 +246,7 @@ namespace TudasterAdmin
                     {
                         Id = _examSets.Count + 1,
                         Year = draft.Year.ToString(),
+                        Period = draft.Period,
                         Subject = draft.Subject,
                         Level = draft.Level,
                         TaskCount = draft.Tasks?.Count ?? 0,
@@ -283,7 +269,7 @@ namespace TudasterAdmin
         {
             try
             {
-                var subjects = await GetFromBackendAsync<List<SubjectResponse>>("subjects");
+                var subjects = await _backend.GetAsync<List<SubjectResponse>>("subjects");
 
                 _subjects.Clear();
 
@@ -311,7 +297,7 @@ namespace TudasterAdmin
         {
             try
             {
-                var tasktypes = await GetFromBackendAsync<List<TaskTypeResponse>>("tasktypes");
+                var tasktypes = await _backend.GetAsync<List<TaskTypeResponse>>("tasktypes");
 
                 _tasktypes.Clear();
 
@@ -438,7 +424,7 @@ namespace TudasterAdmin
         {
             try
             {
-                var topics = await GetFromBackendAsync<List<TopicResponse>>("topics");
+                var topics = await _backend.GetAsync<List<TopicResponse>>("topics");
 
                 _topics.Clear();
 
@@ -467,7 +453,7 @@ namespace TudasterAdmin
         {
             try
             {
-                var users = await GetFromBackendAsync<List<UserResponse>>("felhasznalok");
+                var users = await _backend.GetAsync<List<UserResponse>>("felhasznalok");
 
                 _users.Clear();
 
@@ -802,34 +788,62 @@ namespace TudasterAdmin
                 }
             }
 
-            void AddType()
+            async Task AddTypeAsync()
             {
                 string name = input.Text.Trim();
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                if (_localTaskTypes.Any(t => t.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                if (_tasktypes.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 {
                     MessageBox.Show("Ilyen nevű feladattípus már létezik.", "Már létezik",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                _localTaskTypes.Add(name);
-                SaveLocalTaskTypes();
-                input.Clear();
-                searchBox.Clear();   // hogy az új elem biztosan látszódjon
-                RefreshList();
+                // dupla küldés ellen
+                input.IsEnabled = false;
+                addButton.IsEnabled = false;
+
+                try
+                {
+                    var created = await _backend.PostAsync<CreatedResponse>("newtasktype", new { nev = name });
+
+                    // ha a szerver egy már meglévő elemet adott vissza (200), ne kerüljön kétszer a listába
+                    if (!_tasktypes.Any(t => t.Id == created.Id))
+                    {
+                        _tasktypes.Add(new TaskTypeItem { Id = created.Id, Name = name });
+                    }
+
+                    input.Clear();
+                    searchBox.Clear();   // hogy az új elem biztosan látszódjon
+                    RefreshList();
+                }
+                catch (ApiException ex)
+                {
+                    MessageBox.Show(ex.Message, "Hiba", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch (HttpRequestException)
+                {
+                    MessageBox.Show("Nem sikerült kapcsolódni a szerverhez.", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                finally
+                {
+                    input.IsEnabled = true;
+                    addButton.IsEnabled = true;
+                    input.Focus();
+                }
             }
 
             searchBox.TextChanged += (s, e) => RefreshList();
-            addButton.Click += (s, e) => AddType();
-            input.KeyDown += (s, e) =>
+            addButton.Click += async (s, e) => await AddTypeAsync();
+            input.KeyDown += async (s, e) =>
             {
                 if (e.Key == Key.Enter)
                 {
-                    AddType();
                     e.Handled = true;
+                    await AddTypeAsync();
                 }
             };
 
@@ -848,7 +862,7 @@ namespace TudasterAdmin
         private void ShowSubjectsPage()
         {
             PageTitleText.Text = "Tantárgyak";
-            PageSubtitleText.Text = "A Tudástér tantárgyainak kezelése: keresés, hozzáadás és törlés.";
+            PageSubtitleText.Text = "A Tudástér tantárgyainak kezelése: keresés és hozzáadás";
 
             var mainPanel = new StackPanel { Margin = new Thickness(0, 0, 20, 0) };
 
@@ -974,7 +988,7 @@ namespace TudasterAdmin
                 string filter = searchBox.Text.Trim();
                 int shown = 0;
 
-                void AddCard(string name, string detail, Brush detailBrush, Action onDelete, string confirmText)
+                void AddCard(string name, string detail, Brush detailBrush)
                 {
                     var card = new Border
                     {
@@ -1006,43 +1020,23 @@ namespace TudasterAdmin
                     Grid.SetColumn(info, 0);
                     row.Children.Add(info);
 
-                    
-
                     card.Child = row;
                     listPanel.Children.Add(card);
                     shown++;
                 }
 
-                // Helyben felvett tantárgyak
-                foreach (string local in _localSubjects.ToList())
-                {
-                    if (filter.Length > 0 && !local.Contains(filter, StringComparison.OrdinalIgnoreCase))
-                        continue;
+                
 
-                    string captured = local;
-                    AddCard(
-                        local,
-                        "⚠ Helyi, még nincs feltöltve",
-                        Brushes.DarkOrange,
-                        () => _localSubjects.Remove(captured),
-                        $"Biztosan törölni szeretnéd ezt a tantárgyat?\n\n{local}");
-                }
-
-                // Adatbázisból érkező tantárgyak (a törlés csak elrejti őket helyben)
+                // Adatbázisból érkező tantárgyak
                 foreach (var subject in _subjects.ToList())
                 {
-                    if (_hiddenSubjectIds.Contains(subject.Id)) continue;
                     if (filter.Length > 0 && !subject.Name.Contains(filter, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    int id = subject.Id;
                     AddCard(
                         subject.Name,
                         $"{subject.TaskCount} feladat",
-                        (Brush)FindResource("MutedTextBrush"),
-                        () => _hiddenSubjectIds.Add(id),
-                        $"Biztosan törölni szeretnéd ezt a tantárgyat?\n\n{subject.Name}\n\n" +
-                        "Az adatbázisból egyelőre nem törlődik, csak eltűnik a listából ebben az alkalmazásban.");
+                        (Brush)FindResource("MutedTextBrush"));
                 }
 
                 if (shown == 0)
@@ -1057,39 +1051,61 @@ namespace TudasterAdmin
                 }
             }
 
-            void AddSubject()
+            async Task AddSubjectAsync()
             {
                 string name = input.Text.Trim();
                 if (string.IsNullOrWhiteSpace(name))
                     return;
 
-                bool exists =
-                    _localSubjects.Any(s => s.Equals(name, StringComparison.OrdinalIgnoreCase)) ||
-                    _subjects.Any(s => !_hiddenSubjectIds.Contains(s.Id) &&
-                                       s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-
-                if (exists)
+                if (_subjects.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 {
                     MessageBox.Show("Ilyen nevű tantárgy már létezik.", "Már létezik",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                _localSubjects.Add(name);
-                SaveLocalSubjects();
-                input.Clear();
-                searchBox.Clear();   // hogy az új elem biztosan látszódjon
-                RefreshList();
+                // dupla küldés ellen
+                input.IsEnabled = false;
+                addButton.IsEnabled = false;
+
+                try
+                {
+                    var created = await _backend.PostAsync<CreatedResponse>("newsubject", new { nev = name });
+
+                    // ha a szerver egy már meglévő elemet adott vissza (200), ne kerüljön kétszer a listába
+                    if (!_subjects.Any(s => s.Id == created.Id))
+                    {
+                        _subjects.Add(new SubjectItem { Id = created.Id, Name = name, TaskCount = 0 });
+                    }
+
+                    input.Clear();
+                    searchBox.Clear();   // hogy az új elem biztosan látszódjon
+                }
+                catch (ApiException ex)
+                {
+                    MessageBox.Show(ex.Message, "Hiba", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch (HttpRequestException)
+                {
+                    MessageBox.Show("Nem sikerült kapcsolódni a szerverhez.", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                finally
+                {
+                    input.IsEnabled = true;
+                    addButton.IsEnabled = true;
+                    input.Focus();
+                }
             }
 
             searchBox.TextChanged += (s, e) => RefreshList();
-            addButton.Click += (s, e) => AddSubject();
-            input.KeyDown += (s, e) =>
+            addButton.Click += async (s, e) => await AddSubjectAsync();
+            input.KeyDown += async (s, e) =>
             {
                 if (e.Key == Key.Enter)
                 {
-                    AddSubject();
                     e.Handled = true;
+                    await AddSubjectAsync();
                 }
             };
 
@@ -1825,7 +1841,7 @@ namespace TudasterAdmin
         private void ShowTopicsPage()
         {
             PageTitleText.Text = "Témakörök";
-            PageSubtitleText.Text = "A Tudástér témaköreinek áttekintése, hozzáadás és törlés.";
+            PageSubtitleText.Text = "A Tudástér témaköreinek áttekintése és hozzáadása.";
 
             var mainPanel = new StackPanel { Margin = new Thickness(0, 0, 20, 0) };
 
@@ -1902,13 +1918,6 @@ namespace TudasterAdmin
                 IsHitTestVisible = false
             };
 
-            searchBox.TextChanged += (s, e) =>
-            {
-                searchPlaceholder.Visibility = string.IsNullOrEmpty(searchBox.Text)
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-            };
-
             var searchHost = new Grid();
             searchHost.Children.Add(searchBox);
             searchHost.Children.Add(searchPlaceholder);
@@ -1949,13 +1958,6 @@ namespace TudasterAdmin
                 IsHitTestVisible = false
             };
 
-            nameInput.TextChanged += (s, e) =>
-            {
-                namePlaceholder.Visibility = string.IsNullOrEmpty(nameInput.Text)
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-            };
-
             var nameHost = new Grid();
             nameHost.Children.Add(nameInput);
             nameHost.Children.Add(namePlaceholder);
@@ -1989,19 +1991,21 @@ namespace TudasterAdmin
             };
 
             // --- Tantárgy-választó kapszulák (a hozzáadás doboz alatt, jobbra) ---
-            string? selectedSubject = null;
+            SubjectItem? selectedSubject = null;
+            bool isSaving = false;
 
             var chipPanel = new WrapPanel();
 
             void UpdateAddState()
             {
                 bool hasSubject = selectedSubject != null;
+                bool canAdd = hasSubject && !isSaving;
 
-                addButton.IsEnabled = hasSubject;
-                addButton.Background = hasSubject
+                addButton.IsEnabled = canAdd;
+                addButton.Background = canAdd
                     ? (Brush)FindResource("PrimaryBrush")
                     : Hex("#B8C2CC");
-                addButton.Cursor = hasSubject ? Cursors.Hand : Cursors.Arrow;
+                addButton.Cursor = canAdd ? Cursors.Hand : Cursors.Arrow;
                 addBorder.BorderBrush = hasSubject
                     ? (Brush)FindResource("PrimaryBrush")
                     : (Brush)FindResource("BorderBrush");
@@ -2011,46 +2015,36 @@ namespace TudasterAdmin
                     : "Előbb válassz tantárgyat...";
             }
 
-            List<string> GetSubjectNames()
-            {
-                var names = _subjects.Where(s => !_hiddenSubjectIds.Contains(s.Id)).Select(s => s.Name)
-                            .Concat(_localSubjects)
-                            .Concat(_topics.Select(t => t.Subject))
-                            .Concat(_localTopics.Select(t => t.Subject))
-                            .Where(n => !string.IsNullOrWhiteSpace(n) && n != "Nincs tantárgy")
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .OrderBy(n => n)
-                            .ToList();
-
-                if (names.Count == 0)
-                    names = new List<string> { "Irodalom", "Magyar nyelv", "Matematika", "Történelem" };
-
-                return names;
-            }
-
             void RebuildChips()
             {
                 chipPanel.Children.Clear();
 
-                var names = GetSubjectNames();
+                var subjects = _subjects.OrderBy(s => s.Name).ToList();
 
                 // Ha a kiválasztott tantárgy már nem létezik, a kijelölés megszűnik
-                if (selectedSubject != null &&
-                    !names.Contains(selectedSubject, StringComparer.OrdinalIgnoreCase))
-                {
+                if (selectedSubject != null && !subjects.Any(s => s.Id == selectedSubject.Id))
                     selectedSubject = null;
+
+                if (subjects.Count == 0)
+                {
+                    chipPanel.Children.Add(new TextBlock
+                    {
+                        Text = "Előbb vegyél fel egy tantárgyat a Tantárgyak oldalon.",
+                        FontSize = 13,
+                        Foreground = (Brush)FindResource("MutedTextBrush"),
+                        Margin = new Thickness(8, 0, 0, 8)
+                    });
                 }
 
-                foreach (string name in names)
+                foreach (var subject in subjects)
                 {
-                    string captured = name;
-                    bool selected = selectedSubject != null &&
-                                    name.Equals(selectedSubject, StringComparison.OrdinalIgnoreCase);
-                    var colors = SubjectColors(name);
+                    var captured = subject;
+                    bool selected = selectedSubject?.Id == subject.Id;
+                    var colors = SubjectColors(subject.Name);
 
                     var label = new TextBlock
                     {
-                        Text = selected ? "✓  " + name : name,
+                        Text = selected ? "✓  " + subject.Name : subject.Name,
                         FontSize = 13,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = selected ? colors.Fg : (Brush)FindResource("MutedTextBrush")
@@ -2071,11 +2065,7 @@ namespace TudasterAdmin
                     chip.MouseLeftButtonUp += (s, e) =>
                     {
                         // Ugyanarra újra kattintva a kijelölés megszűnik
-                        selectedSubject = (selectedSubject != null &&
-                                           selectedSubject.Equals(captured, StringComparison.OrdinalIgnoreCase))
-                            ? null
-                            : captured;
-
+                        selectedSubject = selectedSubject?.Id == captured.Id ? null : captured;
                         RebuildChips();
                     };
 
@@ -2126,7 +2116,7 @@ namespace TudasterAdmin
 
                 int shown = 0;
 
-                void AddCard(string name, string subject, string detail, Brush detailBrush, Action onDelete, string confirmText)
+                void AddCard(string name, string subject, string detail, Brush detailBrush)
                 {
                     var card = new Border
                     {
@@ -2184,43 +2174,20 @@ namespace TudasterAdmin
                     Grid.SetColumn(info, 0);
                     row.Children.Add(info);
 
-                    
-
                     card.Child = row;
                     listPanel.Children.Add(card);
                     shown++;
                 }
 
-                // Helyben felvett témakörök
-                foreach (var local in _localTopics.ToList())
-                {
-                    if (!Matches(local.Name, local.Subject)) continue;
-
-                    var captured = local;
-                    AddCard(
-                        local.Name,
-                        local.Subject,
-                        "⚠ Helyi, még nincs feltöltve",
-                        Brushes.DarkOrange,
-                        () => _localTopics.Remove(captured),
-                        $"Biztosan törölni szeretnéd ezt a témakört?\n\n{local.Name} ({local.Subject})");
-                }
-
-                // Adatbázisból érkező témakörök (a törlés csak elrejti őket helyben)
                 foreach (var topic in _topics.ToList())
                 {
-                    if (_hiddenTopicIds.Contains(topic.Id)) continue;
                     if (!Matches(topic.Name, topic.Subject)) continue;
 
-                    int id = topic.Id;
                     AddCard(
                         topic.Name,
                         topic.Subject,
                         $"{topic.TaskCount} feladat",
-                        (Brush)FindResource("MutedTextBrush"),
-                        () => _hiddenTopicIds.Add(id),
-                        $"Biztosan törölni szeretnéd ezt a témakört?\n\n{topic.Name} ({topic.Subject})\n\n" +
-                        "Az adatbázisból egyelőre nem törlődik, csak eltűnik a listából ebben az alkalmazásban.");
+                        (Brush)FindResource("MutedTextBrush"));
                 }
 
                 if (shown == 0)
@@ -2235,58 +2202,99 @@ namespace TudasterAdmin
                 }
             }
 
-            void AddTopic()
+            async Task AddTopicAsync()
             {
+                var subject = selectedSubject;
                 string name = nameInput.Text.Trim();
-                string? subject = selectedSubject;
 
-                // Tantárgy nélkül nem lehet hozzáadni
-                if (string.IsNullOrWhiteSpace(subject))
+                // Tantárgy és név nélkül, illetve mentés közben nem lehet hozzáadni
+                if (isSaving || subject == null || string.IsNullOrWhiteSpace(name))
                     return;
 
-                if (string.IsNullOrWhiteSpace(name))
-                    return;
-
-                bool exists =
-                    _localTopics.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
-                                          t.Subject.Equals(subject, StringComparison.OrdinalIgnoreCase)) ||
-                    _topics.Any(t => !_hiddenTopicIds.Contains(t.Id) &&
-                                     t.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
-                                     t.Subject.Equals(subject, StringComparison.OrdinalIgnoreCase));
-
-                if (exists)
+                if (_topics.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+                                     t.Subject.Equals(subject.Name, StringComparison.OrdinalIgnoreCase)))
                 {
                     MessageBox.Show("Ilyen nevű témakör már létezik ennél a tantárgynál.", "Már létezik",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                _localTopics.Add(new LocalTopic { Name = name, Subject = subject });
-                SaveLocalTopics();
-                nameInput.Clear();
-                searchBox.Clear();   // hogy az új elem biztosan látszódjon
-                RefreshList();
+                isSaving = true;
+                nameInput.IsEnabled = false;
+                UpdateAddState();
+
+                try
+                {
+                    var created = await _backend.PostAsync<CreatedResponse>(
+                        "newtopic", new { nev = name, tantargy_id = subject.Id });
+
+                    // ha a szerver egy már meglévő elemet adott vissza (200), ne kerüljön kétszer a listába
+                    if (!_topics.Any(t => t.Id == created.Id))
+                    {
+                        _topics.Add(new TopicItem
+                        {
+                            Id = created.Id,
+                            Name = name,
+                            Subject = subject.Name,
+                            TaskCount = 0
+                        });
+                    }
+
+                    nameInput.Clear();
+                    searchBox.Clear();   // hogy az új elem biztosan látszódjon
+                }
+                catch (ApiException ex)
+                {
+                    MessageBox.Show(ex.Message, "Hiba", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch (HttpRequestException)
+                {
+                    MessageBox.Show("Nem sikerült kapcsolódni a szerverhez.", "Hiba",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                finally
+                {
+                    isSaving = false;
+                    nameInput.IsEnabled = true;
+                    UpdateAddState();
+                    nameInput.Focus();
+                }
             }
 
-            searchBox.TextChanged += (s, e) => RefreshList();
-            addButton.Click += (s, e) => AddTopic();
-            nameInput.KeyDown += (s, e) =>
+            // --- Eseménykezelők ---
+            searchBox.TextChanged += (s, e) =>
+            {
+                searchPlaceholder.Visibility = string.IsNullOrEmpty(searchBox.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+                RefreshList();
+            };
+
+            nameInput.TextChanged += (s, e) =>
+            {
+                namePlaceholder.Visibility = string.IsNullOrEmpty(nameInput.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            };
+
+            addButton.Click += async (s, e) => await AddTopicAsync();
+            nameInput.KeyDown += async (s, e) =>
             {
                 if (e.Key == Key.Enter)
                 {
-                    AddTopic();
                     e.Handled = true;
+                    await AddTopicAsync();
                 }
             };
 
-            // Ha az adatbázisos adatok az oldal megnyitása után érkeznek meg, frissítünk
+            // Ha az adatok az oldal megnyitása után érkeznek meg, frissítünk
             System.Collections.Specialized.NotifyCollectionChangedEventHandler topicsChanged =
-                (s, e) =>
-                {
-                    RebuildChips();
-                    RefreshList();
-                };
+                (s, e) => RefreshList();
+            System.Collections.Specialized.NotifyCollectionChangedEventHandler subjectsChanged =
+                (s, e) => RebuildChips();
+
             _topics.CollectionChanged += topicsChanged;
+            _subjects.CollectionChanged += subjectsChanged;
 
             mainPanel.Children.Add(toolbar);
             mainPanel.Children.Add(listPanel);
@@ -2299,7 +2307,11 @@ namespace TudasterAdmin
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = mainPanel
             };
-            scrollViewer.Unloaded += (s, e) => _topics.CollectionChanged -= topicsChanged;
+            scrollViewer.Unloaded += (s, e) =>
+            {
+                _topics.CollectionChanged -= topicsChanged;
+                _subjects.CollectionChanged -= subjectsChanged;
+            };
 
             ContentArea.Content = scrollViewer;
         }
@@ -2549,6 +2561,15 @@ namespace TudasterAdmin
                 ElementStyle = centeredNumberStyle
             });
 
+            // Tantárgy
+            _examSetGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = "Tantárgy",
+                Binding = new Binding("Subject"),
+                Width = new DataGridLength(1.6, DataGridLengthUnitType.Star),
+                MinWidth = 130,
+                ElementStyle = textStyle
+            });
             // Év
             _examSetGrid.Columns.Add(new DataGridTextColumn
             {
@@ -2559,13 +2580,13 @@ namespace TudasterAdmin
                 ElementStyle = textStyle
             });
 
-            // Tantárgy
+            // Időszak
             _examSetGrid.Columns.Add(new DataGridTextColumn
             {
-                Header = "Tantárgy",
-                Binding = new Binding("Subject"),
-                Width = new DataGridLength(1.6, DataGridLengthUnitType.Star),
-                MinWidth = 130,
+                Header = "Időszak",
+                Binding = new Binding("Period"),
+                Width = new DataGridLength(1.2, DataGridLengthUnitType.Star),
+                MinWidth = 110,
                 ElementStyle = textStyle
             });
 
@@ -3251,6 +3272,7 @@ namespace TudasterAdmin
             public int YearId { get; set; }
             public int SubjectId { get; set; }
             public string Year { get; set; } = "";
+            public string Period { get; set; } = "";
             public string Subject { get; set; } = "";
             public string Level { get; set; } = "";
             public string Type { get; set; } = "";
@@ -3317,6 +3339,9 @@ namespace TudasterAdmin
 
             [JsonPropertyName("ev")]
             public int Ev { get; set; }
+
+            [JsonPropertyName("idoszak")]
+            public string Idoszak { get; set; } = "";
 
             [JsonPropertyName("szint")]
             public string Szint { get; set; } = "";

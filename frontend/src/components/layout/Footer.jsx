@@ -27,16 +27,16 @@ export default function Footer() {
               <span className="material-symbols-outlined text-[20px]">mail</span>
               <a
                 className="hover:text-primary transition-colors"
-                href="mailto:IDE_AZ_EMAIL_CIMED@example.hu"
+                href="mailto:kapcsolat@tudasteronline.hu"
               >
-                IDE_AZ_EMAIL_CIMED@example.hu
+                kapcsolat@tudasteronline.hu
               </a>
             </li>
             <li className="flex items-center gap-3">
               <span className="material-symbols-outlined text-[20px]">bug_report</span>
               <a
                 className="hover:text-primary transition-colors"
-                href="mailto:IDE_AZ_EMAIL_CIMED@example.hu?subject=Hib%C3%A1s%20feladat"
+                href="mailto:kapcsolat@tudasteronline.hu?subject=Hib%C3%A1s%20feladat"
               >
                 Hibás a feladat? Jelezd nekünk!
               </a>

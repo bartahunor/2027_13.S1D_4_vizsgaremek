@@ -175,10 +175,14 @@ namespace TudasterAdmin.Processing
             if (exam.Year is not int year)
                 throw new InvalidDataException("A feladatsor éve hiányzik, nem tölthető fel.");
 
-            string szint = LevelToDb(exam.Level);
-            Log($"Év feltöltése: {exam.Year}, szint: \"{exam.Level}\" -> \"{szint}\"");
+            if (string.IsNullOrWhiteSpace(exam.Period))
+                throw new InvalidDataException("A feladatsor időszaka hiányzik, nem tölthető fel.");
 
-            var json = JsonSerializer.Serialize(new { ev = exam.Year, szint });
+            string szint = LevelToDb(exam.Level);
+            string idoszak = exam.Period.Trim();
+            Log($"Év feltöltése: {exam.Year}, szint: \"{exam.Level}\" -> \"{szint}\", időszak: \"{idoszak}\"");
+
+            var json = JsonSerializer.Serialize(new { ev = exam.Year, szint, idoszak });
             using var request = new HttpRequestMessage(HttpMethod.Post, endpointUrl)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")

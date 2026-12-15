@@ -72,7 +72,7 @@ router.get('/year', async (req, res, next) => {
     }
 
     const rows = await sql`
-      select distinct ev.id, ev.ev
+      select distinct ev.id, ev.ev, ev.idoszak
       from ev
       join feladatok on feladatok.ev_id = ev.id
       join temakorok on temakorok.id = feladatok.temakor_id
@@ -135,11 +135,11 @@ router.get('/chosentasks', async (req, res, next) => {
 
     let szuroFeltetel
     if (ev) {
-      const evSzam = Number(ev)
-      if (!Number.isInteger(evSzam) || evSzam <= 0) {
-        return res.status(400).json({ error: 'Az ev paraméter érvényes egész szám kell legyen' })
+      const evIdSzam = Number(ev)
+      if (!Number.isInteger(evIdSzam) || evIdSzam <= 0) {
+        return res.status(400).json({ error: 'Az ev paraméter (az ev tábla id-ja) érvényes egész szám kell legyen' })
       }
-      szuroFeltetel = sql`and ev.ev = ${evSzam}`
+      szuroFeltetel = sql`and feladatok.ev_id = ${evIdSzam}`
     } else {
       const temakorIdSzam = Number(temakor_id)
       if (!Number.isInteger(temakorIdSzam) || temakorIdSzam <= 0) {
