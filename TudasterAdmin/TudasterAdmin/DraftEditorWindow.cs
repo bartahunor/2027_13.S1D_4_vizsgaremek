@@ -168,6 +168,9 @@ namespace TudasterAdmin
             foreach (var s in subjectNames) _subjectBox.Items.Add(s);
             foreach (var l in DraftDefaults.Levels) _levelBox.Items.Add(l);
             foreach (var t in DraftDefaults.TaskTypes) _typeBox.Items.Add(t);
+            foreach (var t in DraftDefaults.TaskTypes) _typeBox.Items.Add(t);
+            _periodBox.Items.Add("május-június");
+            _periodBox.Items.Add("október-november");
 
             SelectOrAdd(_subjectBox, draft.Subject);
             SelectOrAdd(_levelBox, draft.Level);
@@ -213,7 +216,8 @@ namespace TudasterAdmin
             var examFields = new WrapPanel();
             examFields.Children.Add(Field("Tantárgy", BoxedLine(_subjectBox, 240)));
             examFields.Children.Add(Field("Év", BoxedLine(_yearBox, 100)));
-            examFields.Children.Add(Field("Szint", BoxedLine(_levelBox, 170)));
+            examFields.Children.Add(Field("Időszak", BoxedLine(_periodBox, 170)));
+            examFields.Children.Add(Field("Szint", BoxedLine(_levelBox, 200)));
 
             _draftWarnings.Text = string.Join("\n", draft.Warnings.Select(w => "⚠ " + w));
             _draftWarnings.Visibility = draft.Warnings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

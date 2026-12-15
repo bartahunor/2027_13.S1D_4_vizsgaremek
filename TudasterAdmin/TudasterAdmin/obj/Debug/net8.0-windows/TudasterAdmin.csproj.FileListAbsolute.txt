@@ -186,3 +186,7 @@ C:\Users\KeseruFruzsina\Documents\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin
 C:\Users\KeseruFruzsina\Documents\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.IO.Pipelines.dll
 C:\Users\KeseruFruzsina\Documents\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Encodings.Web.dll
 C:\Users\KeseruFruzsina\Documents\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Json.dll
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.IO.Pipelines.dll
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Encodings.Web.dll
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Json.dll

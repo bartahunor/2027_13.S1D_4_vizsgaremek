@@ -216,6 +216,7 @@ namespace TudasterAdmin
                         SubjectId = t.TantargyId,
                         YearId = t.EvId,
                         Year = t.Ev.ToString(),
+                        Period = t.Idoszak,
                         Subject = t.Tantargy,
                         Level = t.Szint,
                         TaskCount = t.FeladatokSzama,
@@ -245,6 +246,7 @@ namespace TudasterAdmin
                     {
                         Id = _examSets.Count + 1,
                         Year = draft.Year.ToString(),
+                        Period = draft.Period,
                         Subject = draft.Subject,
                         Level = draft.Level,
                         TaskCount = draft.Tasks?.Count ?? 0,
@@ -2559,6 +2561,15 @@ namespace TudasterAdmin
                 ElementStyle = centeredNumberStyle
             });
 
+            // Tantárgy
+            _examSetGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = "Tantárgy",
+                Binding = new Binding("Subject"),
+                Width = new DataGridLength(1.6, DataGridLengthUnitType.Star),
+                MinWidth = 130,
+                ElementStyle = textStyle
+            });
             // Év
             _examSetGrid.Columns.Add(new DataGridTextColumn
             {
@@ -2569,13 +2580,13 @@ namespace TudasterAdmin
                 ElementStyle = textStyle
             });
 
-            // Tantárgy
+            // Időszak
             _examSetGrid.Columns.Add(new DataGridTextColumn
             {
-                Header = "Tantárgy",
-                Binding = new Binding("Subject"),
-                Width = new DataGridLength(1.6, DataGridLengthUnitType.Star),
-                MinWidth = 130,
+                Header = "Időszak",
+                Binding = new Binding("Period"),
+                Width = new DataGridLength(1.2, DataGridLengthUnitType.Star),
+                MinWidth = 110,
                 ElementStyle = textStyle
             });
 
@@ -3261,6 +3272,7 @@ namespace TudasterAdmin
             public int YearId { get; set; }
             public int SubjectId { get; set; }
             public string Year { get; set; } = "";
+            public string Period { get; set; } = "";
             public string Subject { get; set; } = "";
             public string Level { get; set; } = "";
             public string Type { get; set; } = "";
@@ -3327,6 +3339,9 @@ namespace TudasterAdmin
 
             [JsonPropertyName("ev")]
             public int Ev { get; set; }
+
+            [JsonPropertyName("idoszak")]
+            public string Idoszak { get; set; } = "";
 
             [JsonPropertyName("szint")]
             public string Szint { get; set; } = "";

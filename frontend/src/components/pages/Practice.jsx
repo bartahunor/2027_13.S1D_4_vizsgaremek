@@ -27,6 +27,7 @@ function PracticePage() {
     const year = searchParams.get("year"); // null, ha nincs beállítva
     const topic = searchParams.get("topic"); // null, ha nincs beállítva
     const topicName = searchParams.get("topic_name"); // null, ha nincs beállítva
+    const yearName = searchParams.get("year_name");
 
     const hasValidParams = Boolean(subject && level && (year || topic));
 
@@ -100,6 +101,7 @@ function PracticePage() {
                 if (year) params.set("ev", year);
                 if (topic) params.set("temakor_id", topic);
                 if (topicName) params.set("temakor_nev", topicName);
+                
 
                 const data = await apiFetch(
                     `/taskroutes/chosentasks?${params.toString()}`,
@@ -118,10 +120,11 @@ function PracticePage() {
                 let newTestId = null;
 
                 // A teszt neve: témakörnél "<témakör> gyakorlás", évszámnál "<év> érettségi feladatsor gyakorlás"
+                // A teszt neve: témakörnél "<témakör> gyakorlás", évszámnál "<év> érettségi feladatsor gyakorlás"
                 const testName = topicName
                     ? `"${topicName}" témakör gyakorlás`
                     : year
-                        ? `${year} érettségi feladatsor gyakorlás`
+                        ? `${yearName ?? year} érettségi feladatsor gyakorlás`
                         : undefined;
 
                 if (tasksWithImages.length > 0) {
