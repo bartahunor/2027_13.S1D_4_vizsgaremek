@@ -507,4 +507,95 @@ router.post('/tasks-upload', requireAdmin, async (req, res, next) => {
   }
 })
 
+router.post('/newtasktype', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+
+    const [existing] = await sql`
+      select id from feladat_tipusok where nev = ${nev} limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into feladat_tipusok (nev)
+      values (${nev})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/newsubject', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+
+    const [existing] = await sql`
+      select id from tantargyak where nev = ${nev} limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into tantargyak (nev)
+      values (${nev})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/newtopic', requireAdmin, async (req, res, next) => {
+  try {
+    const nev = typeof req.body?.nev === 'string' ? req.body.nev.trim() : ''
+    const tantargyId = Number(req.body?.tantargy_id)
+
+    if (!nev) {
+      return res.status(400).json({ error: 'A név megadása kötelező.' })
+    }
+    if (!Number.isInteger(tantargyId) || tantargyId < 1) {
+      return res.status(400).json({ error: 'A tantárgy megadása kötelező.' })
+    }
+
+    const [subject] = await sql`
+      select id from tantargyak where id = ${tantargyId} limit 1
+    `
+    if (!subject) {
+      return res.status(404).json({ error: 'A megadott tantárgy nem létezik.' })
+    }
+
+    const [existing] = await sql`
+      select id from temakorok
+      where nev = ${nev} and tantargy_id = ${tantargyId}
+      limit 1
+    `
+    if (existing) {
+      return res.json({ id: existing.id })
+    }
+
+    const [row] = await sql`
+      insert into temakorok (nev, tantargy_id)
+      values (${nev}, ${tantargyId})
+      returning id
+    `
+    res.status(201).json({ id: row.id })
+  } catch (err) {
+    next(err)
+  }
+})
+
 export default router
