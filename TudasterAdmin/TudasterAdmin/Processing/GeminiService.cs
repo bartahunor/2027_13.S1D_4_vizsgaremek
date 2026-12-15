@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Linq;
 
 namespace TudasterAdmin.Processing
 {
@@ -32,6 +33,15 @@ namespace TudasterAdmin.Processing
         public List<AiSolutionDto> Solutions { get; set; } = new();
     }
 
+    internal class AiSolutionCellDto
+    {
+        public int Row { get; set; }
+        public int Column { get; set; }
+        public string Value { get; set; } = "";
+
+
+    }
+
     internal class AiSolutionDto
     {
         public int Number { get; set; }
@@ -42,6 +52,9 @@ namespace TudasterAdmin.Processing
         public string KeyHint { get; set; } = "";
         public bool Matches { get; set; } = true;
         public string? Note { get; set; }
+
+        public List<AiSolutionCellDto> Cells { get; set; } = new();
+
     }
 
     internal class AiSourceDto
@@ -56,6 +69,8 @@ namespace TudasterAdmin.Processing
         public string Text { get; set; } = "";
         public int? Points { get; set; }
         public string? SourceKey { get; set; }
+
+        public string? Type { get; set; }
     }
 
     internal class AiCellDto
@@ -114,10 +129,7 @@ namespace TudasterAdmin.Processing
 
         public GeminiService()
         {
-            var config = new ConfigurationBuilder()
-                .AddUserSecrets<GeminiService>()
-                .AddEnvironmentVariables()
-                .Build();
+            var config = ApiConfig.Config;
 
             _apiKey = config["Gemini:ApiKey"] ?? config["GEMINI_API_KEY"] ?? "";
             if (string.IsNullOrWhiteSpace(_apiKey))
@@ -135,16 +147,18 @@ namespace TudasterAdmin.Processing
             - A feladatok és a forrásszövegek szövegét SZÓ SZERINT másold át. Ne javítsd, ne rövidítsd, ne fordítsd, ne foglald össze.
             - Minden feladat a saját sorszámát kapja (number). A forrásszövegben, idézetben vagy felsorolásban szereplő számok NEM új feladatok.
             - A forrásszövegeket a sources tömbbe tedd ("f1", "f2", ... kulccsal), a feladat sourceKey mezője hivatkozzon rá. Ha több feladat ugyanazt a forrást használja, ugyanazt a kulcsot kapják. Ha nincs forrás, sourceKey null.
-            - A bevezető szöveg és az utasítás a stem. Az a), b), c) részkérdések a subQuestions tömbbe kerülnek (label: "a", "b", ...), részpontszámmal, ha az látszik.
+            - A bevezető szöveg és az utasítás a stem. Az a), b), c) részkérdések a subQuestions tömbbe kerülnek (label: "a", "b", ...), részpontszámmal, ha az látszik. A text mező NEM tartalmazhatja a betűjelet: "a) Mi volt...?" helyett csak "Mi volt...?" legyen benne, a betűjel kizárólag a label mezőbe kerül.
+            - A feleletválasztós és sorba rendezős lehetőségek az options tömbbe kerülnek, a stem-be nem. Az options elemei csak a lehetőség szövegét tartalmazzák, a betűjel, sorszám vagy felsorolásjel (A), B), 1., 2), a) stb.) nélkül. A sorszámozást az alkalmazás adja hozzá.
             - A feleletválasztós (A, B, C, D) lehetőségek az options tömbbe kerülnek, a stem-be nem.
             - Ha egy feladat részkérdései különböző forrásra hivatkoznak (pl. a) az A) betűjelű, b) a B) betűjelű forrásra), minden részkérdés kapja a saját sourceKey-ét. Ha a részkérdésnek nincs saját forrása, a sourceKey null, és a feladat sourceKey-ét használjuk.
             - Táblázat esetén töltsd ki a table.columns és table.cells mezőt. Minden cella {row, column, value, visible}, a row és column 1-től számoz. Az előre megadott cellák visible=true. Ha a táblázatot a diáknak kell kitöltenie, és a cella üres vagy pontozott, akkor visible=false és value üres. Ha nincs táblázat, mindkettő üres tömb.
             - A pontozott vagy üres válaszsorokat ne másold át, csak számold meg őket (answerLines).
             - A matematikai képleteket LaTeX formában írd, $...$ jelek között.
-            - points: a feladat mellett szereplő pontszám egész számként; ha nincs megadva, null.
+            - points: - Ha a feladat szövege vagy utasítása egységenkénti pontot ír (pl. "(Elemenként 1 pont.)", "Minden helyes válasz 1 pont", "Részenként 2 pont"), számold meg az egységeket (elemek, részkérdések, kitöltendő cellák, helyes válaszok), és a feladat points mezője az egységpont szorozva az egységek számával legyen. Ha a feladatnak a), b) részei vannak, minden részkérdés points mezője az ő egységei szerint számolt összeg legyen. Az ilyen zárójeles pontmegjegyzést hagyd meg a stem végén szó szerint. Ha a szövegben sehol nincs pontszám, a points null.
             - Ha a feladathoz ábra, kép, térkép vagy diagram tartozik, hasFigure legyen true. A kép tartalmát NE találd ki.
             - pageFrom / pageTo: a feladat oldalszáma a PDF-ben (1-től számolva).
             - Ha egy feladatnál bizonytalan vagy, uncertain legyen true, és írd a note mezőbe, miért.
+            - Ha egy feladat részkérdései közül valamelyik más típusú, mint a feladat (pl. az a), b), c) a táblázathoz tartozik, a d) viszont rövid válaszos), annak a részkérdésnek a type mezőjébe írd a saját típusát. Ha a részkérdés típusa megegyezik a feladatéval (vagy a táblázathoz tartozik), a type null. A feladat type-ja a táblázat típusa legyen.
             - subject, level ("közép" vagy "emelt"), year (a vizsga éve egész számként), date és totalPoints (a teljes feladatlap összpontszáma) a címoldalról.
             - Ne találj ki semmit, ami nincs a dokumentumban.
             """;
@@ -190,7 +204,8 @@ namespace TudasterAdmin.Processing
         - A címoldalról töltsd ki a subject, level ("közép" vagy "emelt") és year mezőket.
         - Csak az alább felsorolt feladatokhoz adj megoldást, a felsorolás sorszámai (number, part) szerint. Mást ne adj vissza.
         - Ne találj ki semmit. Ha egy feladat megoldása nincs az útmutatóban, hagyd ki.
-        - correctAnswers: feleletválasztós (tobb_opcio, tobb_valasz) és sorba_rendezos típusnál a válaszlehetőségek 1-től számozott sorszámai szövegként (pl. A→"1", B→"2", C→"3"; sorba rendezésnél a helyes sorrendben). rovid_valasz típusnál az elfogadott válasz; ha több változat is elfogadott, ugyanabban az elemben, "/" jellel elválasztva. tablazatos_feladat típusnál üres tömb.
+        - correctAnswers: feleletválasztós (tobb_opcio, tobb_valasz) és sorba_rendezos típusnál a válaszlehetőségek 1-től számozott sorszámai szövegként (pl. A→"1", B→"2", C→"3"; sorba rendezésnél a helyes sorrendben). rovid_valasz típusnál az elfogadott válasz; ha több változat is elfogadott, ugyanabban az elemben, "/" jellel elválasztva.
+        - cells: csak tablazatos_feladat típusnál. A feladat alatt felsorolt kitöltendő cellák mindegyikéhez add meg a helyes értéket az útmutatóból. A row és column pontosan egyezzen a megadott (sor,oszlop) párral, a value a cella helyes tartalma szó szerint. Más típusnál üres tömb. A táblázatos feladat egyetlen elem: ha az útmutató a/b/c részekre bontja, minden rész cellái ebbe az egy elembe kerüljenek, a part pedig null.Ha ugyanannak a feladatszámnak van más típusú része is (külön sorban felsorolva, saját part-tal), annak a megoldását külön elemben add vissza, a saját part-jával.A value csak maga a helyes megoldás legyen, bármilyen típusú (szám, szó, név, évszám, kifejezés): szögletes zárójel, záró pont, magyarázat, sorszám vagy betűjel nélkül, pontosan úgy, ahogy a cellába kerülne. Ha egy cellához több megoldás is elfogadott, azokat "/" jellel válaszd el (pl. "3/4" vagy "Mohács/Mohácsi csata").
         - solution: a megoldás menete / a javítási útmutató szövege az adott feladatra szó szerint, tömören. Ha nincs külön magyarázat, üres.
         - points: az útmutatóban a feladatra adható pontszám egész számként, ha látszik.
         - keyHint: az útmutatóban a feladatot azonosító szöveg szó szerint, legfeljebb 80 karakter (pl. a feladat címe vagy a kérdés eleje).
@@ -200,28 +215,50 @@ namespace TudasterAdmin.Processing
         """);
             sb.AppendLine().AppendLine();
 
+
             foreach (var t in tasks)
             {
                 string q = t.Question.Replace("\n", " ").Trim();
                 if (q.Length > 150) q = q.Substring(0, 150);
                 sb.AppendLine($"{t.Number} | {t.PartLabel ?? "-"} | {t.TypeName} | {(t.Points?.ToString() ?? "?")} | {t.Options.Count} | {q}");
+
+                if (t.TypeName == "tablazatos_feladat")
+                {
+                    sb.AppendLine($"   Oszlopok: {string.Join(" | ", t.TableColumns)}");
+                    foreach (var row in t.TableCells.GroupBy(c => c.Row).OrderBy(g => g.Key))
+                    {
+                        var items = row.OrderBy(c => c.Column).Select(c =>
+                            (!c.Visible || string.IsNullOrWhiteSpace(c.Value))
+                                ? $"({c.Row},{c.Column})=KITÖLTENDŐ"
+                                : c.Value);
+                        sb.AppendLine($"   {row.Key}. sor: {string.Join(" | ", items)}");
+                    }
+                }
             }
             return sb.ToString();
         }
 
         private static object BuildSolutionSchema()
         {
+            var solCell = Obj(new Dictionary<string, object>
+            {
+                ["row"] = Int(),
+                ["column"] = Int(),
+                ["value"] = Str()
+            }, "row", "column", "value");
+
             var sol = Obj(new Dictionary<string, object>
             {
                 ["number"] = Int(),
                 ["part"] = Str(true),
                 ["correctAnswers"] = Arr(Str()),
+                ["cells"] = Arr(solCell),
                 ["solution"] = Str(),
                 ["points"] = Int(true),
                 ["keyHint"] = Str(),
                 ["matches"] = Bool(),
                 ["note"] = Str(true)
-            }, "number", "correctAnswers", "solution", "keyHint", "matches");
+            }, "number", "correctAnswers", "cells", "solution", "keyHint", "matches");
 
             return Obj(new Dictionary<string, object>
             {
@@ -407,12 +444,17 @@ namespace TudasterAdmin.Processing
 
         private static object BuildSchema(IReadOnlyList<TaskTypeInfo> tasktypes)
         {
+            object subType = tasktypes.Count > 0
+                ? new { type = "STRING", nullable = true, @enum = tasktypes.Select(t => t.Name).Distinct().ToArray() }
+                : Str(true);
+
             var sub = Obj(new Dictionary<string, object>
             {
                 ["label"] = Str(),
                 ["text"] = Str(),
                 ["points"] = Int(true),
-                ["sourceKey"] = Str(true)
+                ["sourceKey"] = Str(true),
+                ["type"] = subType
             }, "label", "text");
 
             var cell = Obj(new Dictionary<string, object>

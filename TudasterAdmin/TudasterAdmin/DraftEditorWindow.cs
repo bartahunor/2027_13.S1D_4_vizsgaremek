@@ -284,7 +284,7 @@ namespace TudasterAdmin
             };
 
             form.Children.Add(Card("Kérdés és válaszok",
-                Field("Kérdés (az a), b) részekkel együtt)", BoxedArea(_questionBox), 0),
+                Field("Kérdés", BoxedArea(_questionBox), 0),
                 Field("Válaszlehetőségek (soronként egy)", BoxedArea(_optionsBox), 0),
                 Field("Helyes válaszok (soronként egy)", BoxedArea(_correctBox), 0),
                 Field("Megoldás menete", BoxedArea(_solutionBox), 0),
@@ -318,7 +318,8 @@ namespace TudasterAdmin
             var tableHint = new TextBlock
             {
                 Text = "Az első sor az oszlopfejléc, a cellákat a | jel választja el. " +
-                       "A ?-lel kezdődő cellát a diák tölti ki, a ? után a helyes érték áll.",
+           "A ?-lel kezdődő cellát a diák tölti ki, a ? után a helyes megoldás áll " +
+           "(több megoldás esetén / jellel elválasztva, pl. ?Mohács/Mohácsi csata).",
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Res("MutedTextBrush"),
