@@ -153,8 +153,9 @@ namespace TudasterAdmin.Processing
             - Táblázatos feladatnál a cellák 1-től számozva; a kitöltendő cella visible=false, value="". A forrásként adott adattábla a forrásba megy.
             - points: a feladaté a pontdobozból. A részkérdésé a saját pontja, vagy "Elemenként 1 pont" esetén a kért válaszok száma. A részek összege egyezzen a feladatéval.
             - Képletek LaTeX-ben, $...$ között. A válaszsorokat csak számold meg (answerLines).
-            - subject, level ("közép"/"emelt"), year, date, totalPoints a címoldalról. pageFrom/pageTo: PDF-oldalszám.
+            - subject, level ("közép"/"emelt"), year, date, totalPoints a címoldalról. A date a címoldalon szereplő teljes dátum a hónappal együtt (pl. "2024. május 6."). pageFrom/pageTo: PDF-oldalszám.
             - Ha bizonytalan vagy vagy weben nem megoldható a feladat: uncertain=true, note-ban az ok.
+
             """;
 
         private static string BuildPrompt(IReadOnlyList<TopicInfo> topics, IReadOnlyList<TaskTypeInfo> tasktypes)
