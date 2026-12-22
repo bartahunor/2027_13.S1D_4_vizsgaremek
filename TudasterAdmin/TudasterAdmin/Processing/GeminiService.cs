@@ -71,6 +71,8 @@ namespace TudasterAdmin.Processing
         public string? SourceKey { get; set; }
 
         public string? Type { get; set; }
+
+        public List<string> Options { get; set; } = new();
     }
 
     internal class AiCellDto
@@ -140,27 +142,19 @@ namespace TudasterAdmin.Processing
         }
 
         private const string BasePrompt = """
-            Ez egy magyar érettségi írásbeli feladatlap PDF-je. Add vissza a feladatait a megadott JSON-szerkezetben.
+            Magyar érettségi feladatlap PDF-je. Add vissza a feladatokat a JSON-szerkezetben, egy weboldalhoz, ahol egyszerre egy részkérdés és a forrása látszik.
 
-            Szabályok:
-            - Hagyd ki a címoldalt, a tudnivalók oldalait, az üres oldalakat, a fejléceket és lábléceket, az oldalszámokat, az értékelő tanár által kitöltendő pontozó táblázatot, valamint a hosszú kifejtős feladatokat és a hozzájuk tartozó sok csikos írásvonalakat.
-            - A feladatok és a forrásszövegek szövegét SZÓ SZERINT másold át. Ne javítsd, ne rövidítsd, ne fordítsd, ne foglald össze.
-            - Minden feladat a saját sorszámát kapja (number). A forrásszövegben, idézetben vagy felsorolásban szereplő számok NEM új feladatok.
-            - A forrásszövegeket a sources tömbbe tedd ("f1", "f2", ... kulccsal), a feladat sourceKey mezője hivatkozzon rá. Ha több feladat ugyanazt a forrást használja, ugyanazt a kulcsot kapják. Ha nincs forrás, sourceKey null.
-            - A bevezető szöveg és az utasítás a stem. Az a), b), c) részkérdések a subQuestions tömbbe kerülnek (label: "a", "b", ...), részpontszámmal, ha az látszik. A text mező NEM tartalmazhatja a betűjelet: "a) Mi volt...?" helyett csak "Mi volt...?" legyen benne, a betűjel kizárólag a label mezőbe kerül.
-            - A feleletválasztós és sorba rendezős lehetőségek az options tömbbe kerülnek, a stem-be nem. Az options elemei csak a lehetőség szövegét tartalmazzák, a betűjel, sorszám vagy felsorolásjel (A), B), 1., 2), a) stb.) nélkül. A sorszámozást az alkalmazás adja hozzá.
-            - A feleletválasztós (A, B, C, D) lehetőségek az options tömbbe kerülnek, a stem-be nem.
-            - Ha egy feladat részkérdései különböző forrásra hivatkoznak (pl. a) az A) betűjelű, b) a B) betűjelű forrásra), minden részkérdés kapja a saját sourceKey-ét. Ha a részkérdésnek nincs saját forrása, a sourceKey null, és a feladat sourceKey-ét használjuk.
-            - Táblázat esetén töltsd ki a table.columns és table.cells mezőt. Minden cella {row, column, value, visible}, a row és column 1-től számoz. Az előre megadott cellák visible=true. Ha a táblázatot a diáknak kell kitöltenie, és a cella üres vagy pontozott, akkor visible=false és value üres. Ha nincs táblázat, mindkettő üres tömb.
-            - A pontozott vagy üres válaszsorokat ne másold át, csak számold meg őket (answerLines).
-            - A matematikai képleteket LaTeX formában írd, $...$ jelek között.
-            - points: - Ha a feladat szövege vagy utasítása egységenkénti pontot ír (pl. "(Elemenként 1 pont.)", "Minden helyes válasz 1 pont", "Részenként 2 pont"), számold meg az egységeket (elemek, részkérdések, kitöltendő cellák, helyes válaszok), és a feladat points mezője az egységpont szorozva az egységek számával legyen. Ha a feladatnak a), b) részei vannak, minden részkérdés points mezője az ő egységei szerint számolt összeg legyen. Az ilyen zárójeles pontmegjegyzést hagyd meg a stem végén szó szerint. Ha a szövegben sehol nincs pontszám, a points null.
-            - Ha a feladathoz ábra, kép, térkép vagy diagram tartozik, hasFigure legyen true. A kép tartalmát NE találd ki.
-            - pageFrom / pageTo: a feladat oldalszáma a PDF-ben (1-től számolva).
-            - Ha egy feladatnál bizonytalan vagy, uncertain legyen true, és írd a note mezőbe, miért.
-            - Ha egy feladat részkérdései közül valamelyik más típusú, mint a feladat (pl. az a), b), c) a táblázathoz tartozik, a d) viszont rövid válaszos), annak a részkérdésnek a type mezőjébe írd a saját típusát. Ha a részkérdés típusa megegyezik a feladatéval (vagy a táblázathoz tartozik), a type null. A feladat type-ja a táblázat típusa legyen.
-            - subject, level ("közép" vagy "emelt"), year (a vizsga éve egész számként), date és totalPoints (a teljes feladatlap összpontszáma) a címoldalról.
-            - Ne találj ki semmit, ami nincs a dokumentumban.
+            - Hagyd ki: címoldal, tudnivalók, üres oldalak, fej- és lábléc, pontozó táblázatok, esszé/fogalmazás feladatok, hallott szöveg értése.
+            - SZÖVEGHŰSÉG: minden szöveget betűre pontosan másolj, ne javíts, ne fogalmazz át, ne egészíts ki. Csak ennyit változtathatsz: a lehetőségek és részkérdések elejéről hagyd el a betűjelet/sorszámot; a "Karikázza be ... sorszámát" helyett "Válassza ki ..." legyen.
+            - number: az egész dokumentumban egyedi; ha a PDF-ben újraindul, számozz folyamatosan tovább.
+            - stem: közös utasítás. subQuestions: a), b), c) részek, számozott hézagok és állítások külön-külön (label: betűjel vagy sorszám).
+            - sources: a forrásszöveg a szerzővel/képaláírással, "f1", "f2"... kulccsal. Ha betűjele van, a szöveg ezzel kezdődjön ("A)"), képnél is. Ha egy kérdéshez több forrás kell, egy közös forrásba tedd őket. Minden részkérdés kapja meg a sourceKey-ét. A képet ne írd le, csak hasFigure=true.
+            - options: a válaszlehetőségek betűjel nélkül. Ha a részkérdésnek saját listája van, a részkérdés options mezőjébe.
+            - Táblázatos feladatnál a cellák 1-től számozva; a kitöltendő cella visible=false, value="". A forrásként adott adattábla a forrásba megy.
+            - points: a feladaté a pontdobozból. A részkérdésé a saját pontja, vagy "Elemenként 1 pont" esetén a kért válaszok száma. A részek összege egyezzen a feladatéval.
+            - Képletek LaTeX-ben, $...$ között. A válaszsorokat csak számold meg (answerLines).
+            - subject, level ("közép"/"emelt"), year, date, totalPoints a címoldalról. pageFrom/pageTo: PDF-oldalszám.
+            - Ha bizonytalan vagy vagy weben nem megoldható a feladat: uncertain=true, note-ban az ok.
             """;
 
         private static string BuildPrompt(IReadOnlyList<TopicInfo> topics, IReadOnlyList<TaskTypeInfo> tasktypes)
@@ -452,6 +446,7 @@ namespace TudasterAdmin.Processing
             {
                 ["label"] = Str(),
                 ["text"] = Str(),
+                ["options"] = Arr(Str()),
                 ["points"] = Int(true),
                 ["sourceKey"] = Str(true),
                 ["type"] = subType

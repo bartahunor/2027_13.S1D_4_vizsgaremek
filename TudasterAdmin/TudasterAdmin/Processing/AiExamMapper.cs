@@ -196,6 +196,15 @@ namespace TudasterAdmin.Processing
                         ? subText
                         : $"{stem}\n\n{subText}";
 
+                    string type = string.IsNullOrWhiteSpace(s.Type) ? t.Type : s.Type;
+
+                    List<string> options =
+                        s.Options is { Count: > 0 } ? s.Options :
+                        type == "rovid_valasz" ? new List<string>() : t.Options;
+
+                    if (type == "tobb_opcio" && options.Count < 2)
+                        warnings.Add("Egy helyes válaszos (tobb_opcio), de kevesebb mint 2 válaszlehetőség van.");
+
                     draft.Tasks.Add(new DraftTask
                     {
                         Number = t.Number,
@@ -203,9 +212,10 @@ namespace TudasterAdmin.Processing
                         TopicId = topicId,
                         SourceKey = subSource,
                         Question = question,
-                        Options = t.Options.Select(LabelCleaner.Clean).ToList(),
+                        Options = options.Select(LabelCleaner.Clean).ToList(),
+                        TypeName = type,
                         Points = s.Points,
-                        TypeName = string.IsNullOrWhiteSpace(s.Type) ? t.Type : s.Type,
+             
                         TableColumns = first ? t.Table.Columns.ToList() : new List<string>(),
                         TableCells = first ? cells : new List<DraftCell>(),
                         AnswerLines = t.AnswerLines,

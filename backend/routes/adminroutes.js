@@ -407,6 +407,11 @@ function valaszMezok(task, hely) {
       ellenoriz(jok.length > 0, `${hely}: nincs helyes válasz.`)
       return { valaszok: null, helyes: [jok.join('/')] }
     }
+    case 'szabadon_fogalmazott_valasz': {
+      const jok = [...new Set(megoldasok.filter(Boolean))]
+      ellenoriz(jok.length > 0, `${hely}: nincs helyes válasz.`)
+      return { valaszok: null, helyes: jok }
+    }
     case 'tobb_opcio':
     case 'tobb_valasz': {
       ellenoriz(opciok.length >= 2, `${hely}: nincs elég válaszlehetőség.`)
