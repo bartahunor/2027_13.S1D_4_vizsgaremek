@@ -134,7 +134,7 @@ function LoginPage() {
                     placeholder="pelda@email.hu"
                     required
                     onChange={handleInputChange}
-                    className="w-full pl-11 pr-4 py-3 bg-primary/5 border border-primary/20 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all text-gray-900 dark:text-white placeholder:text-gray-400"
+                    className="w-full pl-11 pr-4 py-3 bg-primary/5 border border-primary/20 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-[#24123D]"
                   />
                 </div>
               </div>
@@ -158,7 +158,7 @@ function LoginPage() {
                     placeholder="••••••••"
                     required
                     onChange={handleInputChange}
-                    className="w-full pl-11 pr-12 py-3 bg-primary/5 border border-primary/20 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-gray-900 dark:text-white placeholder:text-gray-400"
+                    className="w-full pl-11 pr-4 py-3 bg-primary/5 border border-primary/20 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-[#24123D]"
                   />
                   <button
                     type="button"
