@@ -35,7 +35,7 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen(false)}
         >
           <img
-            src="/logo.png"
+            src="/only_logo.png"
             alt="Tudástér logo"
             className="h-10 sm:h-12 w-auto object-contain"
           />
@@ -45,14 +45,14 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-8">
 
           <Link
-            to="/"
+            to="/subjects"
             className="text-slate-700 hover:text-primary font-medium transition-colors"
           >
             Tantárgyak
           </Link>
 
           <Link
-            to="/gyakorlas"
+            to="/tasktype"
             className="text-slate-700 hover:text-primary font-medium transition-colors"
           >
             Gyakorlás

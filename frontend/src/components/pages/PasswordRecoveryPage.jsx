@@ -231,7 +231,7 @@ function ForgotPasswordPage() {
                                                 onChange={(e) => handleEmailChange(e.target.value)}
                                                 placeholder="pelda@email.hu"
                                                 autoComplete="email"
-                                                className={`w-full pl-11 pr-12 py-3 bg-primary/5 border rounded-xl focus:ring-2 outline-none transition-all text-gray-900 dark:text-white placeholder:text-gray-400 ${emailError
+                                                className={`w-full pl-11 pr-4 py-3 bg-primary/5 border border-primary/20 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all text-[#24123D] ${emailError
                                                     ? "border-red-400 focus:ring-red-300"
                                                     : "border-primary/20 focus:ring-primary"
                                                     }`}

@@ -1,5 +1,6 @@
 import TudasterIntro from "../../../assets/tudaster-logo-transparent.webm";
 import TudasterIntro2 from "../../../assets/tudaster-logo-transparent-prores-kicsi.mov";
+import Reveal from "../../layout/Reveal";
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -27,7 +28,7 @@ function Hero() {
     return (
         <section
             onMouseMove={handleMouseMove}
-            className="relative overflow-hidden bg-gradient-to-b from-slate-50/70 via-white to-white pt-12 pb-20 md:pt-16 md:pb-28"
+            className="relative -mt-20 flex min-h-dvh flex-col justify-center overflow-hidden bg-gradient-to-b from-slate-50/70 via-white to-white pt-20 pb-12"
         >
 
             <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-100"></div>
@@ -88,63 +89,34 @@ function Hero() {
                     {/* ======================================== */}
                     {/* JOBB OLDAL - HERO SZÖVEG */}
                     {/* ======================================== */}
-                
-                    <div className="order-1 flex max-w-xl flex-col items-start text-left lg:order-2 lg:w-[38%] lg:max-w-none animate-fade-in">
 
-                        {/* ======================================== */}
-                        {/* FŐCÍM */}
-                        {/* ======================================== */}
+                    <Reveal variant="right" delay={150} className="order-1 max-w-xl lg:order-2 lg:w-[38%] lg:max-w-none">
+                        <div className="flex flex-col items-start text-left">
+                            <h1 className="mb-5 text-3xl font-extrabold leading-[1.15] tracking-tight text-[#200646] sm:text-4xl md:text-5xl">
+                                Gyakorlás.{" "}
+                                <span className="text-secondary">
+                                    Fejlődés.
+                                </span>{" "}
+                                Sikeres érettségi.
+                            </h1>
 
-                        <h1 className="mb-5 text-3xl font-extrabold leading-[1.15] tracking-tight text-[#200646] sm:text-4xl md:text-5xl">
+                            <p className="mb-6 text-base font-normal leading-relaxed text-slate-600 sm:text-lg">
+                                Gyakorolj valódi érettségi feladatokon, értsd meg a hibáidat, és kövesd a fejlődésedet egy helyen. A Tudástér segít abban, hogy célzottan készülj, magabiztosabban vizsgázz, és kihozd magadból a legtöbbet.
+                            </p>
 
-                            Gyakorlás.{" "}
-
-                            <span className="text-secondary">
-                                Fejlődés.
-                            </span>{" "}
-
-                            Sikeres érettségi.
-
-                        </h1>
-
-
-                        {/* LEÍRÁS */}
-
-                        <p className="mb-6 text-base font-normal leading-relaxed text-slate-600 sm:text-lg">
-
-                            Gyakorolj valódi érettségi feladatokon, értsd meg a hibáidat, és kövesd a fejlődésedet egy helyen. A Tudástér segít abban, hogy célzottan készülj, magabiztosabban vizsgázz, és kihozd magadból a legtöbbet.
-
-
-                        </p>
-
-
-                        {/* ======================================== */}
-                        {/* GOMBOK */}
-                        {/* ======================================== */}
-
-                        <div className="mb-5 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-
-                            {/* Fő CTA */}
-                            <Link
-                                to="/tasktype"
-                                className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#200646] px-6 py-3.5 text-[15px] font-bold text-white shadow-lg shadow-[#351f5b]/20 transition-all duration-150 hover:scale-[1.01] hover:bg-[#351f5b] hover:shadow-xl sm:w-auto"
-                            >
-                                <span>
-                                    Gyakorlás indítása
-                                </span>
-
-                                <span className="material-symbols-outlined text-[18px]">
-                                    arrow_forward
-                                </span>
-                            </Link>
-
-
-
+                            <div className="mb-5 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+                                <Link
+                                    to="/tasktype"
+                                    className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#200646] px-6 py-3.5 text-[15px] font-bold text-white shadow-lg shadow-[#351f5b]/20 transition-all duration-150 hover:scale-[1.01] hover:bg-[#351f5b] hover:shadow-xl sm:w-auto"
+                                >
+                                    <span>Gyakorlás indítása</span>
+                                    <span className="material-symbols-outlined text-[18px]">
+                                        arrow_forward
+                                    </span>
+                                </Link>
+                            </div>
                         </div>
-
-                        
-
-                    </div>
+                    </Reveal>
 
                 </div>
 

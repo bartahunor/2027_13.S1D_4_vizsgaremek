@@ -18,13 +18,16 @@ namespace TudasterAdmin.Processing
                 TotalPoints = exam.TotalPoints,
                 Year = exam.Year ?? ParseYear(exam.Date),
                 Level = NormalizeLevel(exam.Level),
-                
+                Period = DetectPeriod(exam.Date, pdfText, pdfFileName),
+
             };
 
             if (draft.Year == null)
                 draft.Warnings.Add("Az évszám nem ismerhető fel (az ev tábla miatt kötelező).");
             if (draft.Level == "")
                 draft.Warnings.Add("A szint nem ismerhető fel.");
+            if (draft.Period == "")
+                draft.Warnings.Add("Az időszak (május-június / október-november) nem ismerhető fel.");
 
             string pdfNorm = pdfText != null
                 ? Norm(Regex.Replace(pdfText, @"\[\[PDF_OLDAL_\d+\]\]", " "))
@@ -239,11 +242,41 @@ namespace TudasterAdmin.Processing
             return m.Success ? int.Parse(m.Groups[1].Value) : null;
         }
 
-        private static string DetectPeriod(string? date)
+        private const string Spring = "május-június";
+        private const string Autumn = "október-november";
+
+        // Sorrend: a modell által kiolvasott dátum, a PDF címoldala, végül a fájlnév.
+        private static string DetectPeriod(string? date, string? pdfText, string fileName)
         {
-            string d = (date ?? "").ToLowerInvariant();
-            if (d.Contains("május")) return "május";
-            if (d.Contains("október")) return "október";
+            // 1. "2024. május 6." vagy "2024.05.06."
+            string period = MatchPeriod(date ?? "",
+                spring: @"május|június|20\d{2}\s*[.\-/]\s*0?[56](?!\d)",
+                autumn: @"október|november|20\d{2}\s*[.\-/]\s*1[01](?!\d)");
+            if (period != "") return period;
+
+            // 2. Csak az első oldal, és csak évszám után álló hónap,
+            //    hogy a feladatok szövegében szereplő dátumok ne zavarjanak be.
+            if (pdfText != null)
+            {
+                string firstPage = Regex.Split(pdfText, @"\[\[PDF_OLDAL_\d+\]\]")
+                    .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)) ?? "";
+
+                period = MatchPeriod(firstPage,
+                    spring: @"20\d{2}\.?\s*(május|június)",
+                    autumn: @"20\d{2}\.?\s*(október|november)");
+                if (period != "") return period;
+            }
+
+            // 3. Hivatalos fájlnév, pl. k_tort_24maj_fl.pdf vagy e_mat_23okt_fl.pdf
+            return MatchPeriod(fileName,
+                spring: @"\d{2}(maj|máj)",
+                autumn: @"\d{2}okt");
+        }
+
+        private static string MatchPeriod(string text, string spring, string autumn)
+        {
+            if (Regex.IsMatch(text, spring, RegexOptions.IgnoreCase)) return Spring;
+            if (Regex.IsMatch(text, autumn, RegexOptions.IgnoreCase)) return Autumn;
             return "";
         }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { taskTypes, fallbackType } from "./correctedtasks/correctedtasks.js";
 import { getForrasKepUrl } from "../../lib/supabaseStorage";
+import AiBadge from "./AiBadge";
 
 const defaultStatusConfig = {
     correct: {
@@ -72,7 +73,7 @@ function TaskCard({
     const config = configProp ?? statusConfig[status] ?? defaultStatusConfig.incorrect;
 
     // A feladat típusa dönti el, melyik komponensek jelennek meg
-    const { Solution, Explanation } = taskTypes[question.tipus] ?? fallbackType;
+    const { Solution, Explanation, aiGraded } = taskTypes[question.tipus] ?? fallbackType;
 
     // A forrás nem kötelező: lehet null/undefined is
     const forras = question.forras ?? null;
@@ -118,6 +119,7 @@ function TaskCard({
                   </span>
                   {config.label}
                 </span>
+                {aiGraded && <AiBadge />}
                 {question.temakor && (
                   <span className="text-xs text-[#8A8196]">
                     {question.temakor}

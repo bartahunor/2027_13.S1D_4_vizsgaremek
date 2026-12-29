@@ -35,7 +35,7 @@ const NUMBER_WORDS = {
 // általános „egy" névelő (pl. „egy forrás alapján") nem téveszti meg.
 const COUNT_PATTERN = new RegExp(
     `(?<![\\p{L}])(${Object.keys(NUMBER_WORDS).join('|')})\\s+` +
-        `(?:helyes|jó|igaz|megfelelő|pontos|válasz|állítás|megoldás|sorszám|lehetőség|tényező|tény)`,
+        `(?:helyes|jó|igaz|megfelelő|pontos|válasz|állítás|megoldás|sorszám|lehetőség|tényező|tény|személy)`,
     'iu'
 );
 

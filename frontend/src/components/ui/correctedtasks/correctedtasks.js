@@ -11,27 +11,33 @@ import FreelyWordedSolution from './solutions/FreelyWordedSolution';
 export const taskTypes = {
     rovid_valasz: {
         Solution: DefaultSolution,
-        Explanation: DefaultExplanation
+        Explanation: DefaultExplanation,
+        aiGraded: false
     },
     tobb_opcio: {
         Solution: MultipleChoiceSolution,
         Explanation: DefaultExplanation,
+        aiGraded: false
     },
     tobb_valasz: {
         Solution: MultipleChoiceSolution,
         Explanation: DefaultExplanation,
+        aiGraded: false
     },
     sorba_rendezos: {
         Solution: OrderedSolution,
         Explanation: DefaultExplanation,
+        aiGraded: false
     },
     tablazatos_feladat: {
         Solution: TableSolution,
         Explanation: DefaultExplanation,
+        aiGraded: false
     },
     szabadon_fogalmazott_valasz: {
         Solution: FreelyWordedSolution,
         Explanation: DefaultExplanation,
+        aiGraded: true
     }
 };
 

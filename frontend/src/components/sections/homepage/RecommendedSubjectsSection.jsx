@@ -16,15 +16,55 @@ const SUBJECT_STYLES = {
         color:
             "w-16 h-16 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-6 group-hover:bg-orange-600 group-hover:text-white transition-colors",
     },
-    Irodalom: {
+     Irodalom: {
         icon: "menu_book",
+        color:
+            "w-16 h-16 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mb-6 group-hover:bg-red-600 group-hover:text-white transition-colors",
+    },
+    Kémia: {
+        icon: "science",
         color:
             "w-16 h-16 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center mb-6 group-hover:bg-purple-600 group-hover:text-white transition-colors",
     },
     Biológia: {
-        icon: "science",
+        icon: "biotech",
         color:
-            "w-16 h-16 rounded-xl bg-green-100 text-green-600 flex items-center justify-center mb-6 group-hover:bg-green-600 group-hover:text-white transition-colors",
+            "w-16 h-16 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-6 group-hover:bg-emerald-600 group-hover:text-white transition-colors",
+    },
+    "Honvédelmi alapismeretek": {
+        icon: "military_tech",
+        color:
+            "w-16 h-16 rounded-xl bg-lime-100 text-lime-700 flex items-center justify-center mb-6 group-hover:bg-lime-700 group-hover:text-white transition-colors",
+    },
+    Földrajz: {
+        icon: "public",
+        color:
+            "w-16 h-16 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-6 group-hover:bg-teal-600 group-hover:text-white transition-colors",
+    },
+    Matematika: {
+        icon: "functions",
+        color:
+            "w-16 h-16 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-6 group-hover:bg-indigo-600 group-hover:text-white transition-colors",
+    },
+    "Német nyelv": {
+        icon: "translate",
+        color:
+            "w-16 h-16 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-6 group-hover:bg-amber-600 group-hover:text-white transition-colors",
+    },
+   "Orosz nyelv": {
+        icon: "translate",
+        color:
+            "w-16 h-16 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center mb-6 group-hover:bg-slate-600 group-hover:text-white transition-colors",
+    },
+    "Francia nyelv": {
+        icon: "translate",
+        color:
+            "w-16 h-16 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-6 group-hover:bg-sky-600 group-hover:text-white transition-colors",
+    },
+    "Olasz nyelv": {
+        icon: "translate",
+        color:
+            "w-16 h-16 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-6 group-hover:bg-rose-600 group-hover:text-white transition-colors",
     },
 };
 
@@ -96,7 +136,10 @@ function RecommendedSubjectsSection() {
     });
 
     return (
-        <section className="relative isolate py-62 px-6 overflow-hidden">
+        <section
+            id="tantargyak"
+            className="relative isolate flex min-h-dvh flex-col justify-center overflow-hidden px-6 pt-20 pb-12"
+        >
             <div
                 className="
                     absolute top-0 right-0 -z-10
@@ -153,13 +196,13 @@ function RecommendedSubjectsSection() {
                 aria-hidden="true"
             />
 
-            <div className="relative z-10 max-w-7xl mx-auto">
+            <div className="relative z-10 w-full max-w-7xl mx-auto">
 
                 <Reveal>
                     <div className="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
                         <div className="max-w-xl">
-                            <h2 className="text-4xl font-black mb-4" id="tantargyak">
-                                Tantárgyaink:
+                            <h2 className="text-4xl font-black mb-4">
+                                Népszerű tantárgyaink:
                             </h2>
                             <p className="text-slate-500">
                                 Minden tananyagunk az Oktatási Hivatal által közzétett érettségi
@@ -173,18 +216,15 @@ function RecommendedSubjectsSection() {
                     </div>
                 </Reveal>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="flex flex-wrap justify-center gap-6">
                     {isLoading
-                        ? Array.from({ length: 4 }).map((_, index) => (
+                        ? Array.from({ length: 3 }).map((_, index) => (
                             <div
                                 key={index}
-                                className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
+                                className="w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
                             >
-                                {/* Az ikon doboz pontos mérete (w-16 h-16 rounded-xl mb-6) */}
                                 <Skeleton width={64} height={64} borderRadius={12} className="mb-6" />
-                                {/* Tantárgy neve */}
                                 <Skeleton width="70%" height={24} className="mb-3" />
-                                {/* Témakörök és feladatok száma */}
                                 <Skeleton width="50%" height={16} className="mb-1" />
                                 <Skeleton width="45%" height={16} />
                             </div>
@@ -193,7 +233,7 @@ function RecommendedSubjectsSection() {
                             <Reveal
                                 key={subject.name}
                                 delay={Math.min(index, 5) * 80}
-                                className="h-full"
+                                className="w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]"
                             >
                                 <SubjectCard
                                     icon={subject.icon}
