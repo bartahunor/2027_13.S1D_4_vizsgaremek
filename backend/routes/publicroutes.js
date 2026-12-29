@@ -8,6 +8,8 @@ const router = express.Router()
    a főoldalon mindenkinek elérhetőek
 ========================= */
 
+const TANTARGYAK = ['Történelem', 'Irodalom', 'Angol nyelv', 'Kémia']
+
 router.get('/szuro_tantargyossz', async (req, res, next) => {
   try {
     const rows = await sql`
@@ -16,6 +18,7 @@ router.get('/szuro_tantargyossz', async (req, res, next) => {
         count(*) as darab
       from temakorok
       join tantargyak on tantargyak.id = temakorok.tantargy_id
+      where tantargyak.nev = any(${TANTARGYAK})
       group by tantargyak.id, tantargyak.nev
       order by tantargyak.nev
     `
@@ -35,6 +38,7 @@ router.get('/szuro_tanfel', async (req, res, next) => {
       from feladatok
       join temakorok on temakorok.id = feladatok.temakor_id
       join tantargyak on tantargyak.id = temakorok.tantargy_id
+      where tantargyak.nev = any(${TANTARGYAK})
       group by tantargyak.id, tantargyak.nev
       order by tantargyak.nev
     `

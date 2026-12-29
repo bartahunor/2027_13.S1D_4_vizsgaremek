@@ -1,8 +1,17 @@
+import { Fragment } from "react";
+
 // Szöveges forrás formázása:
-//   Tetszőleges számú „idézet ...” (Szerző, kor) pár egy szövegben.
-//   → az idézet dőlt, a záró zárójeles rész új sorban, félkövéren.
-// Ami nem illeszkedik a mintára (pl. "A) " előtag), változatlanul jelenik meg.
+//   „idézet” (Szerző, kor) → dőlt idézet, a zárójeles rész új sorban, félkövéren.
+//   **szöveg** → félkövér.
 const QUOTE_PATTERN = /„([^”]*)”\s*(\([^()]*\))(\.?)/g;
+const BOLD_PATTERN = /\*\*([\s\S]+?)\*\*/g;
+
+// A split a páratlan indexekre teszi a ** ** közötti részeket
+function renderBold(text) {
+    return text.split(BOLD_PATTERN).map((part, i) =>
+        i % 2 === 1 ? <strong key={i} className="font-bold">{part}</strong> : part
+    );
+}
 
 function FormattedSourceText({ text }) {
     const parts = [];
@@ -13,14 +22,18 @@ function FormattedSourceText({ text }) {
 
         // az idézet előtti szöveg (pl. "A) ", "B) ")
         if (match.index > lastIndex) {
-            parts.push(text.slice(lastIndex, match.index));
+            parts.push(
+                <Fragment key={`text-${lastIndex}`}>
+                    {renderBold(text.slice(lastIndex, match.index))}
+                </Fragment>
+            );
         }
 
         parts.push(
-            <span key={match.index}>
-                <em>„{quote}”</em>
+            <span key={`quote-${match.index}`}>
+                <em>„{renderBold(quote)}”</em>
                 <strong className="block mt-2 mb-4 font-semibold">
-                    {attribution.replace(/\s+/g, " ")}{dot}
+                    {renderBold(attribution.replace(/\s+/g, " "))}{dot}
                 </strong>
             </span>
         );
@@ -28,12 +41,16 @@ function FormattedSourceText({ text }) {
         lastIndex = match.index + full.length;
     }
 
-    // Ha egyetlen pár sem illeszkedett, változatlanul jelenik meg
-    if (parts.length === 0) return <>{text}</>;
+    // Ha egyetlen pár sem illeszkedett, csak a félkövér formázás kell
+    if (parts.length === 0) return <>{renderBold(text)}</>;
 
     // az utolsó pár utáni maradék szöveg
     if (lastIndex < text.length) {
-        parts.push(text.slice(lastIndex));
+        parts.push(
+            <Fragment key={`text-${lastIndex}`}>
+                {renderBold(text.slice(lastIndex))}
+            </Fragment>
+        );
     }
 
     return <>{parts}</>;
