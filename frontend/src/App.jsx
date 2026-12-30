@@ -17,6 +17,8 @@ import ResetPasswordPage from './components/pages/NewPasswordPage'
 import NotFoundPage from './components/pages/NotFoundPage'
 import Reveal from './components/layout/Reveal'
 
+
+
 export default function App() {
   return (
     <AuthProvider>
@@ -64,6 +66,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
+            
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
