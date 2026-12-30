@@ -6,7 +6,7 @@ import { getForrasKepUrl } from "../../lib/supabaseStorage";
 import { taskTypes, fallbackType } from "../ui/tasktypes/tasktypes.js";
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import {useRef } from "react";
+import { useRef } from "react";
 
 
 // Alapértelmezett serializer: a szöveget trimeli, az üreset null-ra alakítja,
@@ -101,7 +101,7 @@ function PracticePage() {
                 if (year) params.set("ev", year);
                 if (topic) params.set("temakor_id", topic);
                 if (topicName) params.set("temakor_nev", topicName);
-                
+
 
                 const data = await apiFetch(
                     `/taskroutes/chosentasks?${params.toString()}`,
@@ -172,6 +172,26 @@ function PracticePage() {
         answerAreaRef.current?.scrollTo({ top: 0, behavior: "instant" });
     }, [currentTaskIndex]);
     if (!hasValidParams) return null;
+    if (submitting) {
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center bg-background-light text-slate-900 relative overflow-hidden">
+                <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-100"></div>
+
+                <div className="relative z-10 flex flex-col items-center text-center px-6">
+
+                    <h2 className="text-2xl font-bold text-primary mb-3">
+                        Feladatok javítása...
+                    </h2>
+
+                    <p className="text-slate-500 text-sm max-w-sm">
+                        Ellenőrizzük a válaszaidat és elkészítjük az eredményedet.
+                        Ez néhány pillanatot igénybe vehet.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     if (loading) {
         return (
             <div className="min-h-screen flex flex-col bg-background-light text-slate-900 font-display relative overflow-hidden">

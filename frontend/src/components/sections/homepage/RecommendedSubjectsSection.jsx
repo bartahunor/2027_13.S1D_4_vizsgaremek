@@ -16,7 +16,7 @@ const SUBJECT_STYLES = {
         color:
             "w-16 h-16 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center mb-6 group-hover:bg-orange-600 group-hover:text-white transition-colors",
     },
-     Irodalom: {
+    Irodalom: {
         icon: "menu_book",
         color:
             "w-16 h-16 rounded-xl bg-red-100 text-red-600 flex items-center justify-center mb-6 group-hover:bg-red-600 group-hover:text-white transition-colors",
@@ -51,7 +51,7 @@ const SUBJECT_STYLES = {
         color:
             "w-16 h-16 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-6 group-hover:bg-amber-600 group-hover:text-white transition-colors",
     },
-   "Orosz nyelv": {
+    "Orosz nyelv": {
         icon: "translate",
         color:
             "w-16 h-16 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center mb-6 group-hover:bg-slate-600 group-hover:text-white transition-colors",
@@ -216,12 +216,12 @@ function RecommendedSubjectsSection() {
                     </div>
                 </Reveal>
 
-                <div className="flex flex-wrap justify-center gap-6">
+                <div className="grid grid-cols-2 auto-rows-fr gap-4 lg:flex lg:flex-wrap lg:justify-center lg:gap-6">
                     {isLoading
                         ? Array.from({ length: 3 }).map((_, index) => (
                             <div
                                 key={index}
-                                className="w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)] bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
+                                className="min-w-0 lg:w-[calc(25%-1.125rem)] bg-white rounded-2xl p-6 border border-slate-100 shadow-sm"
                             >
                                 <Skeleton width={64} height={64} borderRadius={12} className="mb-6" />
                                 <Skeleton width="70%" height={24} className="mb-3" />
@@ -233,7 +233,7 @@ function RecommendedSubjectsSection() {
                             <Reveal
                                 key={subject.name}
                                 delay={Math.min(index, 5) * 80}
-                                className="w-[calc(50%-0.75rem)] lg:w-[calc(25%-1.125rem)]"
+                                className="min-w-0 [&>*]:h-full lg:w-[calc(25%-1.125rem)]"
                             >
                                 <SubjectCard
                                     icon={subject.icon}
