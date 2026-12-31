@@ -140,15 +140,7 @@ C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmi
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\UglyToad.PdfPig.Tokens.dll
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\UglyToad.PdfPig.dll
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TudasterAdmin.csproj.AssemblyReference.cache
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\LoginWindow.baml
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\MainWindow.baml
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TaskDetailsWindow.baml
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TaskWindow.baml
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\App.baml
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\LoginWindow.g.cs
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\MainWindow.g.cs
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TaskDetailsWindow.g.cs
-C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TaskWindow.g.cs
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\App.g.cs
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TudasterAdmin_MarkupCompile.cache
 C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\TudasterAdmin.g.resources
@@ -195,3 +187,11 @@ C:\Users\fruzs\Desktop\iskolai\Github\2027_13.S1D_4_vizsgaremek\TudasterAdmin\Tu
 C:\Users\fruzs\Desktop\iskolai\Github\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.IO.Pipelines.dll
 C:\Users\fruzs\Desktop\iskolai\Github\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Encodings.Web.dll
 C:\Users\fruzs\Desktop\iskolai\Github\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\bin\Debug\net8.0-windows\System.Text.Json.dll
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\LoginWindow.baml
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\MainWindow.baml
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\TaskDetailsWindow.baml
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\TaskWindow.baml
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\LoginWindow.g.cs
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\MainWindow.g.cs
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\TaskDetailsWindow.g.cs
+C:\Sajat\informatika\GitHub\2027_13.S1D_4_vizsgaremek\TudasterAdmin\TudasterAdmin\obj\Debug\net8.0-windows\Views\TaskWindow.g.cs

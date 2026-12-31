@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 
-namespace TudasterAdmin
+namespace TudasterAdmin.Configuration
 {
     // ================================
     // Közös API beállítások
@@ -11,7 +11,7 @@ namespace TudasterAdmin
     {
         // A profilroutes.js / adminroutes.js mountolási helye a szervereden,
         // pl. app.use('/api/admin', adminRoutes) esetén '.../api'.
-        public const string BackendApiUrl = "http://localhost:3000/api";
+        public const string BackendApiUrl = "https://tudaster.up.railway.app/api";
 
         // User secrets + környezeti változók (VS nélkül, exe-ből is működik)
         public static IConfiguration Config { get; } = new ConfigurationBuilder()

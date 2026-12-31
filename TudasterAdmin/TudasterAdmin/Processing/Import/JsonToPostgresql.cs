@@ -11,9 +11,11 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Linq;
+using TudasterAdmin.Configuration;
+using TudasterAdmin.Models;
 
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.Import
 {
     /// <summary>A /sourceupload végpont sikeres válasza: { id, kep }.</summary>
     internal sealed class SourceUploadResponse
@@ -395,7 +397,7 @@ namespace TudasterAdmin.Processing
                 int replaced = ApplySourceIds(exam, results);
                 Log($"{replaced} feladatnál lett kicserélve a SourceKey.");
 
-                var payload = new { EvId = exam.EvId, Tasks = exam.Tasks };
+                var payload = new { exam.EvId, exam.Tasks };
                 string payloadJson = JsonSerializer.Serialize(payload, Opts);
                 Log($"Feladatok JSON: {payloadJson}");
 

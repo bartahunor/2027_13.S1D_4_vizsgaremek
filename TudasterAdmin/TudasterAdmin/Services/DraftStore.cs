@@ -4,8 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using TudasterAdmin.Models;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Services
 {
     internal record DraftSummary(string Id, string Title, int TaskCount, int ApprovedCount, DateTime UpdatedUtc);
 

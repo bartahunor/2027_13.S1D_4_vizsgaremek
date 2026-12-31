@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.Import
 {
     internal class PdfPageContent
     {

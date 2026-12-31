@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Models
 {
     internal record TopicInfo(int Id, string Name, string Subject);
     internal record TaskTypeInfo(int Id, string Name);
@@ -39,7 +39,7 @@ namespace TudasterAdmin.Processing
         public List<DraftTask> Tasks { get; set; } = new();
         public List<string> Warnings { get; set; } = new();
 
-        [System.Text.Json.Serialization.JsonIgnore]
+        [JsonIgnore]
         public int? EvId { get; set; }
 
         [JsonIgnore]
@@ -125,8 +125,8 @@ namespace TudasterAdmin.Processing
         public static bool HasSolution(DraftTask t) =>
     t.CorrectAnswers.Count > 0
     || !string.IsNullOrWhiteSpace(t.Solution)
-    || (t.TypeName == "tablazatos_feladat"
-        && t.TableCells.Any(c => !c.Visible && !string.IsNullOrWhiteSpace(c.Value)));
+    || t.TypeName == "tablazatos_feladat"
+        && t.TableCells.Any(c => !c.Visible && !string.IsNullOrWhiteSpace(c.Value));
 
         public static List<string> MissingForExam(DraftExam exam)
         {

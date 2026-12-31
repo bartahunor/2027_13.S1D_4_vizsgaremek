@@ -11,8 +11,10 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
+using TudasterAdmin.Configuration;
+using TudasterAdmin.Models;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Services
 {
     // ---------- A modell által visszaadott szerkezet ----------
     internal class AiExamDto
@@ -215,7 +217,7 @@ namespace TudasterAdmin.Processing
             {
                 string q = t.Question.Replace("\n", " ").Trim();
                 if (q.Length > 150) q = q.Substring(0, 150);
-                sb.AppendLine($"{t.Number} | {t.PartLabel ?? "-"} | {t.TypeName} | {(t.Points?.ToString() ?? "?")} | {t.Options.Count} | {q}");
+                sb.AppendLine($"{t.Number} | {t.PartLabel ?? "-"} | {t.TypeName} | {t.Points?.ToString() ?? "?"} | {t.Options.Count} | {q}");
 
                 if (t.TypeName == "tablazatos_feladat")
                 {
@@ -223,7 +225,7 @@ namespace TudasterAdmin.Processing
                     foreach (var row in t.TableCells.GroupBy(c => c.Row).OrderBy(g => g.Key))
                     {
                         var items = row.OrderBy(c => c.Column).Select(c =>
-                            (!c.Visible || string.IsNullOrWhiteSpace(c.Value))
+                            !c.Visible || string.IsNullOrWhiteSpace(c.Value)
                                 ? $"({c.Row},{c.Column})=KITÖLTENDŐ"
                                 : c.Value);
                         sb.AppendLine($"   {row.Key}. sor: {string.Join(" | ", items)}");

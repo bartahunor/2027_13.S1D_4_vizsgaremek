@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using TudasterAdmin.Configuration;
 
 namespace TudasterAdmin
 {
@@ -21,8 +22,8 @@ namespace TudasterAdmin
         // ================================
         // Cseréld ki a saját projekted URL-jére és anon (public) kulcsára.
         // Ezek ugyanazok az értékek, amiket a webappodban is használsz.
-        private const string SupabaseUrl = "https://rbjynupbmxbfncqbfpxw.supabase.co";
-        private const string SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJianludXBibXhiZm5jcWJmcHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA2MzMxNjMsImV4cCI6MjA4NjIwOTE2M30.PMPIbEXQq7gxWv5__LW8LJIEPzAbmZNFlLOArdZ4Wc0";
+        internal const string SupabaseUrl = "https://rbjynupbmxbfncqbfpxw.supabase.co";
+        internal const string SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJianludXBibXhiZm5jcWJmcHh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA2MzMxNjMsImV4cCI6MjA4NjIwOTE2M30.PMPIbEXQq7gxWv5__LW8LJIEPzAbmZNFlLOArdZ4Wc0";
 
         public LoginWindow()
         {
@@ -105,10 +106,7 @@ namespace TudasterAdmin
 
                 // Token(ek) és felhasználó adatok elmentése, hogy a backend
                 // hívásoknál Authorization: Bearer fejlécként tudd használni.
-                SessionStore.AccessToken = authResult.AccessToken;
-                SessionStore.RefreshToken = authResult.RefreshToken;
-                SessionStore.UserId = authResult.User?.Id;
-                SessionStore.UserEmail = authResult.User?.Email;
+                SessionStore.Set(authResult);
 
                 // ================================
                 // ADMIN JOGOSULTSÁG ELLENŐRZÉSE
@@ -266,27 +264,5 @@ namespace TudasterAdmin
         public bool IsAdmin { get; set; }
     }
 
-    // ================================
-    // Egyszerű, alkalmazás-szintű session tároló
-    // ================================
-    // Ide kerül a bejelentkezés után kapott token, amit aztán
-    // minden backend hívásnál Authorization: Bearer {AccessToken}
-    // fejlécként kell elküldened.
-    public static class SessionStore
-    {
-        public static string AccessToken { get; set; }
-        public static string RefreshToken { get; set; }
-        public static string UserId { get; set; }
-        public static string UserEmail { get; set; }
-
-        // Session törlése - pl. amikor a bejelentkezés sikeres volt,
-        // de a felhasználó nem admin, így nem kapott hozzáférést.
-        public static void Clear()
-        {
-            AccessToken = null;
-            RefreshToken = null;
-            UserId = null;
-            UserEmail = null;
-        }
-    }
+    
 }
