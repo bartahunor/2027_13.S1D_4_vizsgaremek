@@ -5,8 +5,10 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.RegularExpressions;
+using TudasterAdmin.Models;
+using TudasterAdmin.Services;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.Import
 {
     internal record SolutionImportResult(int Applied, int WithWarnings, List<string> Unmatched);
 
@@ -182,7 +184,7 @@ namespace TudasterAdmin.Processing
             {
                 foreach (var a in answers)
                 {
-                    if (!int.TryParse(a.Trim().TrimEnd('.'), out int n) || n < 1 || (t.Options.Count > 0 && n > t.Options.Count))
+                    if (!int.TryParse(a.Trim().TrimEnd('.'), out int n) || n < 1 || t.Options.Count > 0 && n > t.Options.Count)
                         w.Add($"Megoldás: érvénytelen válaszsorszám: \"{a}\" ({t.Options.Count} lehetőség van).");
                 }
                 if (t.TypeName == "tobb_opcio" && answers.Count != 1)

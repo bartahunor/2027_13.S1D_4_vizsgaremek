@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using UglyToad.PdfPig;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.Import
 {
     internal class PdfTextExtractor
     {

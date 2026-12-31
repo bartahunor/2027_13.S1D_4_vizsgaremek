@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Xps;
+using TudasterAdmin.Configuration;
 
 namespace TudasterAdmin.Services
 {
@@ -39,7 +40,17 @@ namespace TudasterAdmin.Services
             string url = $"{ApiConfig.BackendApiUrl}/{RoutePrefix}/{path}";
 
             using var request = new HttpRequestMessage(method, url);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", SessionStore.AccessToken);
+            string token;
+            try
+            {
+                token = await SessionStore.GetValidAccessTokenAsync();
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Így ugyanúgy kezelődik, mint a backend 401-es válasza.
+                throw new ApiException(401, ex.Message);
+            }
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             if (body is not null)
             {

@@ -1,6 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.Import
 {
     internal static class LabelCleaner
     {

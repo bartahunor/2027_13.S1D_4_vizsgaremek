@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using TudasterAdmin.Models;
+using TudasterAdmin.Processing.Import;
+using TudasterAdmin.Services;
 
-namespace TudasterAdmin.Processing
+namespace TudasterAdmin.Processing.AI
 {
     internal static class AiExamMapper
     {
@@ -127,7 +130,7 @@ namespace TudasterAdmin.Processing
                     : t.SubQuestions.ToList();
 
                 // --- Táblázat sor (vagy részkérdés nélküli feladat): egy sor ---
-                if (t.SubQuestions.Count == 0 || (isTable && tableSubs.Count > 0))
+                if (t.SubQuestions.Count == 0 || isTable && tableSubs.Count > 0)
                 {
                     string question = stem;
                     if (tableSubs.Count > 0)
@@ -137,10 +140,10 @@ namespace TudasterAdmin.Processing
                     }
 
                     int? points = t.Points;
-                    if (otherSubs.Count > 0 || (!points.HasValue && tableSubs.Count > 0))
+                    if (otherSubs.Count > 0 || !points.HasValue && tableSubs.Count > 0)
                         points = tableSubs.Count > 0 && tableSubs.All(x => x.Points.HasValue)
                             ? tableSubs.Sum(x => x.Points!.Value)
-                            : (otherSubs.Count > 0 ? null : t.Points);
+                            : otherSubs.Count > 0 ? null : t.Points;
 
                     string? source = taskSource;
                     if (source == null)
@@ -226,7 +229,7 @@ namespace TudasterAdmin.Processing
                         PageFrom = t.PageFrom,
                         PageTo = t.PageTo,
                         Warnings = warnings,
-                        NeedsReview = warnings.Count > 0 || t.HasFigure || (first && cells.Count > 0)
+                        NeedsReview = warnings.Count > 0 || t.HasFigure || first && cells.Count > 0
                     });
                     first = false;
                 }
